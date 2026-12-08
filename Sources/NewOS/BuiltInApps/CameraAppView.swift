@@ -1,244 +1,266 @@
 import SwiftUI
+import AVFoundation
+import UIKit
+import Combine
 
-/// A simulated camera. NewOS does not request camera access, so this view
-/// renders a glassy viewfinder and a shutter that behaves like the real one.
+/// The real camera, with a live preview and a shutter that saves to Photos.
 struct CameraAppView: View {
     @EnvironmentObject private var os: NewOSState
-    @Environment(\.glassDarkMode) private var darkMode
-
-    @State private var zoom: CGFloat = 1
-    @State private var isVideoMode = false
-    @State private var flashOpacity: Double = 0
-    @State private var captureCount: Int = 0
-    @State private var isRecording = false
-    @State private var recordingSeconds: Int = 0
+    @StateObject private var model = CameraModel()
+    @State private var lastShot: UIImage?
+    @State private var showSaved = false
 
     var body: some View {
-        AppScaffold(title: "Camera", subtitle: "Simulated viewfinder", showsHomeButton: false) {
-            ZStack {
-                viewfinder
-
-                VStack {
-                    topControls
-                    Spacer()
-                    bottomControls
-                }
-                .padding(.horizontal, 18)
-                .padding(.bottom, 6)
-
-                Color.white
-                    .opacity(flashOpacity)
-                    .allowsHitTesting(false)
-                    .ignoresSafeArea()
-            }
-        }
-    }
-
-    // MARK: Viewfinder
-
-    private var viewfinder: some View {
         ZStack {
-            LinearGradient(
-                colors: [Color(red: 0.07, green: 0.10, blue: 0.18),
-                         Color(red: 0.13, green: 0.18, blue: 0.30),
-                         Color(red: 0.04, green: 0.06, blue: 0.12)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            Color.black.ignoresSafeArea()
 
-            Circle()
-                .fill(
-                    RadialGradient(colors: [Color(red: 1.0, green: 0.72, blue: 0.40).opacity(0.75),
-                                            Color(red: 1.0, green: 0.55, blue: 0.35).opacity(0.0)],
-                                   center: .center,
-                                   startRadius: 0,
-                                   endRadius: 160)
-                )
-                .frame(width: 320, height: 320)
-                .blur(radius: 24)
-                .offset(x: -80, y: 120)
-
-            Circle()
-                .fill(
-                    RadialGradient(colors: [Color(red: 0.35, green: 0.60, blue: 1.0).opacity(0.55),
-                                            Color(red: 0.35, green: 0.60, blue: 1.0).opacity(0.0)],
-                                   center: .center,
-                                   startRadius: 0,
-                                   endRadius: 140)
-                )
-                .frame(width: 300, height: 300)
-                .blur(radius: 30)
-                .offset(x: 90, y: -140)
-
-            gridOverlay
+            if model.status == .authorized {
+                CameraPreviewView(session: model.session)
+                    .ignoresSafeArea()
+            } else if model.status == .denied || model.status == .restricted {
+                PermissionNotice(
+                    symbol: "camera.fill",
+                    title: "Allow Access to the Camera",
+                    message: "NewOS uses the camera for its Camera app. You can change this later in Settings.",
+                    isDenied: true
+                ) {}
+                    .background(Color.black)
+            } else {
+                PermissionNotice(
+                    symbol: "camera.fill",
+                    title: "Camera",
+                    message: "NewOS uses your camera for the Camera app. Photos stay on this phone.",
+                    buttonTitle: "Continue"
+                ) {
+                    model.start()
+                }
+                .background(Color.black)
+            }
 
             VStack {
+                topBar
                 Spacer()
-                focusReticle
-                Spacer()
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
-        )
-        .padding(.horizontal, 12)
-        .scaleEffect(zoom)
-        .animation(NewOSTheme.springy, value: zoom)
-    }
-
-    private var gridOverlay: some View {
-        GeometryReader { geo in
-            ZStack {
-                ForEach(1..<3, id: \.self) { index in
-                    Rectangle()
-                        .fill(Color.white.opacity(0.10))
-                        .frame(width: 1)
-                        .offset(x: geo.size.width * CGFloat(index) / 3 - geo.size.width / 2)
-
-                    Rectangle()
-                        .fill(Color.white.opacity(0.10))
-                        .frame(height: 1)
-                        .offset(y: geo.size.height * CGFloat(index) / 3 - geo.size.height / 2)
+                if model.status == .authorized {
+                    bottomBar
                 }
             }
         }
-        .allowsHitTesting(false)
+        .environment(\.colorScheme, .dark)
+        .onAppear { model.start() }
+        .onReceive(model.$captured) { image in
+            guard let image = image else { return }
+            lastShot = image
+            PhotoLibraryStore.save(image) {
+                withAnimation(NewOSTheme.springy) { showSaved = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                    withAnimation(.easeOut(duration: 0.3)) { showSaved = false }
+                }
+            }
+        }
+        .overlay(alignment: .top) {
+            if showSaved {
+                Text("Saved to Photos")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.black)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(Capsule().fill(Color.white.opacity(0.92)))
+                    .padding(.top, 104)
+                    .transition(.opacity)
+            }
+        }
     }
 
-    private var focusReticle: some View {
-        RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .strokeBorder(Color(red: 1.0, green: 0.85, blue: 0.35), lineWidth: 1.4)
-            .frame(width: 74, height: 74)
-            .opacity(0.85)
-    }
-
-    // MARK: Top controls
-
-    private var topControls: some View {
-        HStack(spacing: 10) {
-            if captureCount > 0 {
-                Text("\(captureCount) captured")
-                    .font(.system(size: 10, weight: .semibold))
+    private var topBar: some View {
+        HStack {
+            Button(action: { os.goHome() }) {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundColor(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .liquidGlass(cornerRadius: 14, interactive: false)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(Color.black.opacity(0.35)))
+            }
+            .buttonStyle(IconButtonStyle())
+
+            Spacer()
+
+            if model.status == .authorized {
+                Text("PHOTO")
+                    .font(.system(size: 11, weight: .semibold))
+                    .kerning(1.2)
+                    .foregroundColor(Color(red: 1.0, green: 0.84, blue: 0.25))
             }
 
             Spacer()
 
-            Button(action: { os.goHome() }) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(.white)
-                    .frame(width: 32, height: 32)
-                    .liquidGlass(cornerRadius: 16, interactive: false)
-            }
-            .buttonStyle(IconButtonStyle())
+            Color.clear.frame(width: 34, height: 34)
         }
-        .padding(.top, 8)
+        .padding(.horizontal, 18)
+        .padding(.top, 58)
     }
 
-    // MARK: Bottom controls
-
-    private var bottomControls: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 10) {
-                ForEach(zoomOptions, id: \.self) { option in
-                    Button(action: {
-                        zoom = option
-                        Haptics.selection(enabled: os.hapticsEnabled)
-                    }) {
-                        Text(String(format: "%.0fx", option))
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(zoom == option ? .black : .white.opacity(0.85))
-                            .frame(width: 40, height: 26)
-                            .background(
-                                Capsule().fill(zoom == option ? Color(red: 1.0, green: 0.85, blue: 0.35) : Color.white.opacity(0.12))
-                            )
+    private var bottomBar: some View {
+        VStack(spacing: 18) {
+            if model.isReady {
+                HStack {
+                    Button {
+                        os.open(.photos)
+                    } label: {
+                        Group {
+                            if let lastShot = lastShot {
+                                Image(uiImage: lastShot)
+                                    .resizable()
+                                    .scaledToFill()
+                            } else {
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(Color.white.opacity(0.16))
+                                    .overlay(Image(systemName: "photo")
+                                        .font(.system(size: 18))
+                                        .foregroundColor(.white.opacity(0.6)))
+                            }
+                        }
+                        .frame(width: 48, height: 48)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
+                        )
                     }
-                    .buttonStyle(PlainButtonStyle())
+                    .buttonStyle(IconButtonStyle())
+
+                    Spacer()
+
+                    Button(action: model.capture) {
+                        ZStack {
+                            Circle().stroke(Color.white, lineWidth: 4).frame(width: 74, height: 74)
+                            Circle().fill(Color.white).frame(width: 62, height: 62)
+                        }
+                    }
+                    .buttonStyle(IconButtonStyle())
+
+                    Spacer()
+
+                    Button {
+                        PhotoLibraryStore.save(image: lastShot ?? UIImage())
+                    } label: {
+                        Image(systemName: "arrow.triangle.2.circlepath.camera")
+                            .font(.system(size: 19))
+                            .foregroundColor(.white.opacity(0.8))
+                            .frame(width: 48, height: 48)
+                    }
+                    .buttonStyle(IconButtonStyle())
+                    .opacity(0)
+                    .disabled(true)
                 }
+                .padding(.horizontal, 34)
+            } else {
+                ProgressView().tint(.white).padding(.bottom, 40)
             }
 
-            HStack(spacing: 26) {
-                VStack(spacing: 4) {
-                    Image(systemName: "photo.on.rectangle")
-                        .font(.system(size: 17, weight: .semibold))
-                    Text("Library")
-                        .font(.system(size: 9, weight: .medium))
-                }
-                .foregroundColor(.white.opacity(0.8))
-
-                Button(action: shoot) {
-                    ZStack {
-                        Circle()
-                            .strokeBorder(Color.white.opacity(0.85), lineWidth: 3)
-                            .frame(width: 72, height: 72)
-                        Circle()
-                            .fill(isRecording ? Color(red: 1.0, green: 0.35, blue: 0.35) : Color.white)
-                            .frame(width: isRecording ? 32 : 58, height: isRecording ? 32 : 58)
-                            .animation(NewOSTheme.springy, value: isRecording)
-                    }
-                }
-                .buttonStyle(IconButtonStyle())
-
-                VStack(spacing: 4) {
-                    Image(systemName: "camera.rotate")
-                        .font(.system(size: 17, weight: .semibold))
-                    Text("Flip")
-                        .font(.system(size: 9, weight: .medium))
-                }
-                .foregroundColor(.white.opacity(0.8))
-            }
-
-            HStack(spacing: 22) {
-                ForEach(["Photo", "Video", "Portrait"], id: \.self) { mode in
-                    Button(action: {
-                        isVideoMode = (mode == "Video")
-                        Haptics.selection(enabled: os.hapticsEnabled)
-                    }) {
-                        Text(mode.uppercased())
-                            .font(.system(size: 10, weight: .bold))
-                            .kerning(1.0)
-                            .foregroundColor((isVideoMode && mode == "Video") || (!isVideoMode && mode == "Photo")
-                                             ? Color(red: 1.0, green: 0.85, blue: 0.35)
-                                             : .white.opacity(0.55))
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
-            }
+            Text("Swipe up to go Home")
+                .font(.system(size: 11))
+                .foregroundColor(Color.white.opacity(0.55))
+                .padding(.bottom, 14)
         }
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity)
-        .liquidGlass(cornerRadius: 30, fillOpacity: 0.24, interactive: false)
+    }
+}
+
+// MARK: - Camera model
+
+final class CameraModel: NSObject, ObservableObject, AVCapturePhotoCaptureDelegate {
+    let session = AVCaptureSession()
+    private let output = AVCapturePhotoOutput()
+    private var isConfigured = false
+
+    @Published var status: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    @Published var captured: UIImage?
+    @Published var isReady = false
+
+    func start() {
+        switch status {
+        case .authorized:
+            configure()
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
+                DispatchQueue.main.async {
+                    self?.status = granted ? .authorized : .denied
+                    if granted { self?.configure() }
+                }
+            }
+        default:
+            break
+        }
     }
 
-    private var zoomOptions: [CGFloat] {
-        [1, 2, 3]
+    private func configure() {
+        if isConfigured {
+            startRunningIfNeeded()
+            return
+        }
+        isConfigured = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            self.session.beginConfiguration()
+            self.session.sessionPreset = .photo
+            if let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
+               let input = try? AVCaptureDeviceInput(device: device),
+               self.session.canAddInput(input) {
+                self.session.addInput(input)
+            }
+            if self.session.canAddOutput(self.output) {
+                self.session.addOutput(self.output)
+            }
+            self.session.commitConfiguration()
+            self.session.startRunning()
+            DispatchQueue.main.async {
+                self.isReady = self.session.isRunning
+            }
+        }
     }
 
-    // MARK: Shutter
-
-    private func shoot() {
-        Haptics.impact(.medium, enabled: os.hapticsEnabled)
-        isRecording = isVideoMode
-
-        withAnimation(.easeOut(duration: 0.05)) {
-            flashOpacity = 0.85
+    private func startRunningIfNeeded() {
+        guard !session.isRunning else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            self.session.startRunning()
+            DispatchQueue.main.async { self.isReady = self.session.isRunning }
         }
-        withAnimation(.easeIn(duration: 0.28)) {
-            flashOpacity = 0
+    }
+
+    func capture() {
+        guard session.isRunning else { return }
+        let settings = AVCapturePhotoSettings()
+        output.capturePhoto(with: settings, delegate: self)
+    }
+
+    func photoOutput(_ output: AVCapturePhotoOutput,
+                     didFinishProcessingPhoto photo: AVCapturePhoto,
+                     error: Error?) {
+        guard error == nil,
+              let data = photo.fileDataRepresentation(),
+              let image = UIImage(data: data) else { return }
+        DispatchQueue.main.async {
+            self.captured = image
         }
+    }
+}
 
-        captureCount += 1
+// MARK: - Preview
 
-        if isVideoMode {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                isRecording = false
-            }
+struct CameraPreviewView: UIViewRepresentable {
+    let session: AVCaptureSession
+
+    func makeUIView(context: Context) -> PreviewView {
+        let view = PreviewView()
+        view.videoPreviewLayer.session = session
+        view.videoPreviewLayer.videoGravity = .resizeAspectFill
+        return view
+    }
+
+    func updateUIView(_ uiView: PreviewView, context: Context) {}
+
+    final class PreviewView: UIView {
+        override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
+        var videoPreviewLayer: AVCaptureVideoPreviewLayer {
+            layer as! AVCaptureVideoPreviewLayer
         }
     }
 }

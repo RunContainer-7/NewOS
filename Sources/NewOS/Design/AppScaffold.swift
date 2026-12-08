@@ -1,89 +1,84 @@
 import SwiftUI
+import UIKit
 
-/// Shared chrome for the built-in apps: a glass header with the app name
-/// and a button that returns to the Home Screen.
+/// Shared chrome for the built-in apps, built like a real iOS app:
+/// a large title, an opaque system background and a small Home control.
 struct AppScaffold<Content: View>: View {
     @EnvironmentObject private var os: NewOSState
-    @Environment(\.glassDarkMode) private var darkMode
 
     let title: String
     var subtitle: String? = nil
     var showsHomeButton: Bool = true
+    var background: Color = Color(uiColor: UIColor.systemBackground)
     let content: Content
 
     init(title: String,
          subtitle: String? = nil,
          showsHomeButton: Bool = true,
+         background: Color = Color(uiColor: UIColor.systemBackground),
          @ViewBuilder content: () -> Content) {
         self.title = title
         self.subtitle = subtitle
         self.showsHomeButton = showsHomeButton
+        self.background = background
         self.content = content()
     }
 
     var body: some View {
-        GeometryReader { geo in
-            VStack(spacing: 12) {
-                header
-                content
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .padding(.top, max(20, geo.safeAreaInsets.top + 14))
-            .padding(.bottom, max(24, geo.safeAreaInsets.bottom + 30))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(alignment: .leading, spacing: 0) {
+            header
+                .padding(.top, 68)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 10)
+
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(background.ignoresSafeArea())
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .foregroundColor(NewOSTheme.primary(darkMode))
+                    .font(.system(size: 32, weight: .bold))
+                    .foregroundColor(.primary)
                 if let subtitle = subtitle {
                     Text(subtitle)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(NewOSTheme.secondary(darkMode))
+                        .font(.system(size: 13))
+                        .foregroundColor(.secondary)
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
             if showsHomeButton {
                 Button(action: { os.goHome() }) {
-                    HStack(spacing: 5) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 10, weight: .bold))
-                        Text("Home")
-                            .font(.system(size: 11, weight: .semibold))
-                    }
-                    .foregroundColor(NewOSTheme.primary(darkMode))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .liquidGlass(cornerRadius: 16, interactive: false)
+                    Image(systemName: "house.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.primary.opacity(0.75))
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(Color.primary.opacity(0.08)))
                 }
                 .buttonStyle(IconButtonStyle())
             }
         }
-        .padding(.horizontal, 20)
     }
 }
 
-/// A small heading used inside settings-style pages.
+/// A small section heading, used by Settings and other list pages.
 struct SectionLabel: View {
-    @Environment(\.glassDarkMode) private var darkMode
-
     let text: String
 
     var body: some View {
         HStack(spacing: 6) {
             Text(text.uppercased())
-                .font(.system(size: 10, weight: .bold))
-                .kerning(1.1)
-                .foregroundColor(NewOSTheme.secondary(darkMode))
+                .font(.system(size: 12, weight: .regular))
+                .foregroundColor(.secondary)
             Spacer()
         }
-        .padding(.horizontal, 6)
-        .padding(.top, 4)
+        .padding(.horizontal, 4)
+        .padding(.top, 14)
     }
 }

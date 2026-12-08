@@ -19,7 +19,10 @@ let package = Package(
     targets: [
         .target(
             name: "NewOS",
-            path: "Sources/NewOS"
+            path: "Sources/NewOS",
+            // The app icon is compiled by Xcode. SwiftPM builds have no asset
+            // catalog compiler, so this folder is excluded there.
+            exclude: ["Assets.xcassets"]
         )
     ]
 )

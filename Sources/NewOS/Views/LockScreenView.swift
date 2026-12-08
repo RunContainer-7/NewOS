@@ -1,391 +1,319 @@
 import SwiftUI
 
-/// The NewOS lock screen: depth clock, glass widgets, swipe-away
-/// notifications, quick buttons and a springy swipe-up-to-unlock.
+/// The Lock Screen in the iOS 26/27 style: a large glass clock, glass widgets,
+/// frosted notifications and glass quick buttons.
 struct LockScreenView: View {
     @EnvironmentObject private var os: NewOSState
-    @Environment(\.glassDarkMode) private var darkMode
+    @EnvironmentObject private var music: MusicStore
 
-    @State private var dragOffset: CGFloat = 0
+    @State private var drag: CGFloat = 0
+    @State private var showWeightHint = false
 
-    private static let dateFormatter: DateFormatter = {
+    private var dateText: String {
         let formatter = DateFormatter()
-        formatter.dateFormat = "EEEE, MMMM d"
-        return formatter
-    }()
+        formatter.dateFormat = "EEEE, d MMMM"
+        return formatter.string(from: os.currentDate)
+    }
 
-    private static let timeFormatter: DateFormatter = {
+    private var timeText: String {
         let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        return formatter
-    }()
+        formatter.dateFormat = "H:mm"
+        return formatter.string(from: os.currentDate)
+    }
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                Color.white.opacity(0.001)
-                    .contentShape(Rectangle())
+        GeometryReader { _ in
+            VStack(spacing: 0) {
+                Color.clear.frame(height: 64)
 
-                VStack(spacing: 0) {
-                    header
-                        .padding(.top, max(48, geo.safeAreaInsets.top + 14))
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Color.white.opacity(0.72))
 
-                    clock
-                        .padding(.top, 6)
+                Text(dateText)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(Color.white.opacity(0.92))
+                    .padding(.top, 5)
 
-                    widgetRow
-                        .padding(.top, 18)
+                clock
 
-                    notifications
-                        .padding(.top, 20)
+                widgets
+                    .padding(.top, 14)
+                    .padding(.horizontal, 2)
 
-                    Spacer(minLength: 10)
+                notifications
+                    .padding(.top, 24)
 
-                    quickButtons
-                        .padding(.horizontal, 34)
+                Spacer(minLength: 12)
 
-                    unlockHint
-                        .padding(.top, 18)
-                        .padding(.bottom, max(24, geo.safeAreaInsets.bottom + 14))
-                }
-                .padding(.horizontal, 20)
-                .offset(y: dragOffset)
-                .opacity(dragOffset < -260 ? 0.4 : 1)
-                .gesture(unlockGesture)
+                quickButtons
+                    .padding(.horizontal, 32)
+
+                Color.clear.frame(height: 26)
             }
+            .padding(.horizontal, 18)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .offset(y: max(-30, min(0, drag)))
         }
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 10)
+                .onChanged { value in
+                    drag = min(0, value.translation.height)
+                }
+                .onEnded { value in
+                    let shouldUnlock = value.translation.height < -50 || value.predictedEndTranslation.height < -90
+                    withAnimation(NewOSTheme.panel) { drag = 0 }
+                    if shouldUnlock { os.unlock() }
+                }
+        )
     }
 
-    // MARK: Header
-
-    private var header: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "lock.fill")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundColor(.white.opacity(0.92))
-                .frame(width: 30, height: 30)
-                .liquidGlass(cornerRadius: 15, fillOpacity: 0.25, interactive: false)
-
-            Text(Self.dateFormatter.string(from: os.currentDate))
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(.white.opacity(0.85))
-                .shadow(color: Color.black.opacity(0.25), radius: 6, y: 2)
-        }
-    }
-
-    // MARK: Clock
+    // MARK: - Clock
 
     private var clock: some View {
-        VStack(spacing: 0) {
-            DepthClockText(time: Self.timeFormatter.string(from: os.currentDate),
-                           weight: os.clockWeight)
-                .minimumScaleFactor(0.6)
+        VStack(spacing: 2) {
+            Text(timeText)
+                .font(.system(size: 94, weight: os.clockWeight, design: .rounded))
+                .kerning(-1)
+                .minimumScaleFactor(0.55)
                 .lineLimit(1)
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.99), Color.white.opacity(0.84)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .shadow(color: Color.black.opacity(0.28), radius: 14, y: 5)
+                .onLongPressGesture(minimumDuration: 0.45) {
+                    os.cycleClockWeight()
+                    Haptics.impact(.light, enabled: os.hapticsEnabled)
+                    withAnimation(NewOSTheme.panel) { showWeightHint = true }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                        withAnimation(.easeOut(duration: 0.3)) { showWeightHint = false }
+                    }
+                }
 
-            Button(action: {
-                os.cycleClockWeight()
-            }) {
-                Text("Font: \(os.clockWeightName) — tap to change")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(.white.opacity(0.55))
-                    .padding(.top, 4)
+            if showWeightHint {
+                Text("Clock weight: \(os.clockWeightName)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.white.opacity(0.85))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Color.white.opacity(0.18)))
+                    .transition(.opacity)
             }
-            .buttonStyle(PlainButtonStyle())
+        }
+        .padding(.top, 2)
+    }
+
+    // MARK: - Widgets
+
+    private var widgets: some View {
+        HStack(spacing: 8) {
+            widgetChip {
+                HStack(spacing: 7) {
+                    Image(systemName: "cloud.sun.fill")
+                        .font(.system(size: 16))
+                        .foregroundStyle(
+                            LinearGradient(colors: [Color(red: 1.0, green: 0.84, blue: 0.35),
+                                                    Color(red: 0.99, green: 0.62, blue: 0.25)],
+                                           startPoint: .top, endPoint: .bottom)
+                        )
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("18°")
+                            .font(.system(size: 15, weight: .semibold))
+                        Text("Cupertino")
+                            .font(.system(size: 10))
+                            .foregroundColor(.white.opacity(0.6))
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+
+            widgetChip {
+                HStack(spacing: 7) {
+                    batteryRing
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("\(Int(os.batteryLevel * 100))%")
+                            .font(.system(size: 15, weight: .semibold))
+                        Text(DeviceInfo.isCharging ? "Charging" : "Battery")
+                            .font(.system(size: 10))
+                            .foregroundColor(.white.opacity(0.6))
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+
+            if music.hasItem {
+                widgetChip {
+                    HStack(spacing: 7) {
+                        Image(systemName: music.isPlaying ? "waveform" : "music.note")
+                            .font(.system(size: 15, weight: .semibold))
+                        Text(music.title)
+                            .font(.system(size: 12, weight: .medium))
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
         }
         .frame(maxWidth: .infinity)
     }
 
-    // MARK: Widgets
+    private var batteryRing: some View {
+        ZStack {
+            Circle()
+                .stroke(Color.white.opacity(0.25), lineWidth: 2.5)
+            Circle()
+                .trim(from: 0, to: CGFloat(max(0.02, min(1, os.batteryLevel))))
+                .stroke(DeviceInfo.isCharging ? Color.green : Color.white,
+                        style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(width: 17, height: 17)
+    }
 
-    private var widgetRow: some View {
-        HStack(spacing: 10) {
-            WeatherWidgetCard()
+    private func widgetChip<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        content()
+            .foregroundColor(.white)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity)
+            .frame(height: 38)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .environment(\.colorScheme, .dark)
+                    .opacity(0.85)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+            )
+    }
 
-            BatteryWidgetCard()
+    // MARK: - Notifications
 
-            Button(action: { os.activateSiri() }) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 13, weight: .semibold))
-                        Spacer()
-                        AIOrbView(size: 20, isActive: false)
-                    }
-                    Text("Quick AI")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text("Ask NewOS")
-                        .font(.system(size: 10, weight: .regular))
-                        .foregroundColor(NewOSTheme.secondary(darkMode))
+    private var notifications: some View {
+        VStack(spacing: 8) {
+            ForEach(os.notifications.prefix(4)) { notification in
+                LockNotificationCard(notification: notification) {
+                    os.dismiss(notification)
                 }
-                .foregroundColor(NewOSTheme.primary(darkMode))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .liquidGlass(cornerRadius: 22,
-                             tint: Color(red: 0.55, green: 0.55, blue: 1.0),
-                             tintOpacity: 0.18,
-                             interactive: false)
+            }
+        }
+    }
+
+    // MARK: - Quick buttons
+
+    private var quickButtons: some View {
+        HStack {
+            Button {
+                os.toggleFlashlight()
+                Torch.set(os.isFlashlightOn)
+            } label: {
+                Image(systemName: "flashlight.off.fill")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundColor(.white)
+                    .frame(width: 46, height: 46)
+                    .background(
+                        Circle()
+                            .fill(.ultraThinMaterial)
+                            .environment(\.colorScheme, .dark)
+                            .opacity(0.9)
+                    )
+            }
+            .buttonStyle(IconButtonStyle())
+
+            Spacer()
+
+            Button {
+                os.open(.camera)
+            } label: {
+                Image(systemName: "camera.fill")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundColor(.white)
+                    .frame(width: 46, height: 46)
+                    .background(
+                        Circle()
+                            .fill(.ultraThinMaterial)
+                            .environment(\.colorScheme, .dark)
+                            .opacity(0.9)
+                    )
             }
             .buttonStyle(IconButtonStyle())
         }
     }
-
-    // MARK: Notifications
-
-    private var notifications: some View {
-        VStack(spacing: 8) {
-            if os.notifications.isEmpty {
-                EmptyNotificationsCard()
-            } else {
-                ForEach(Array(os.notifications.prefix(3))) { notification in
-                    LockNotificationCard(notification: notification)
-                }
-
-                HStack(spacing: 14) {
-                    Text("Swipe a card to dismiss")
-                        .font(.system(size: 10, weight: .regular))
-                        .foregroundColor(.white.opacity(0.5))
-                    Spacer()
-                    Button(action: { os.clearNotifications() }) {
-                        Text("Clear")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(.white.opacity(0.85))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .liquidGlass(cornerRadius: 14, interactive: false)
-                    }
-                    .buttonStyle(IconButtonStyle())
-                }
-                .padding(.top, 2)
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    // MARK: Quick buttons
-
-    private var quickButtons: some View {
-        HStack {
-            GlassCircleButton(symbolName: os.isFlashlightOn ? "flashlight.on.fill" : "flashlight.off.fill",
-                              size: 54,
-                              isOn: os.isFlashlightOn,
-                              activeColor: Color(red: 1.0, green: 0.93, blue: 0.70),
-                              caption: nil,
-                              action: { os.toggleFlashlight() })
-
-            Spacer()
-
-            GlassCircleButton(symbolName: "camera.fill",
-                              size: 54,
-                              isOn: false,
-                              activeColor: Color(red: 0.4, green: 0.6, blue: 1.0),
-                              caption: nil,
-                              action: {
-                                  os.unlock()
-                                  os.open(.camera)
-                              })
-        }
-    }
-
-    // MARK: Unlock hint
-
-    private var unlockHint: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "chevron.up")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundColor(.white.opacity(0.75))
-            Text("Swipe up to unlock")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(.white.opacity(0.65))
-        }
-        .shadow(color: Color.black.opacity(0.3), radius: 8, y: 2)
-    }
-
-    // MARK: Gesture
-
-    private var unlockGesture: some Gesture {
-        DragGesture(minimumDistance: 12)
-            .onChanged { value in
-                let height = value.translation.height
-                // Only upward travel moves the lock screen, with resistance.
-                dragOffset = height < 0 ? height : height * 0.08
-            }
-            .onEnded { value in
-                let travelled = value.translation.height
-                let predicted = value.predictedEndTranslation.height
-                if travelled < -110 || predicted < -220 {
-                    withAnimation(.easeIn(duration: 0.20)) {
-                        dragOffset = -900
-                    }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-                        os.unlock()
-                        dragOffset = 0
-                    }
-                } else {
-                    withAnimation(NewOSTheme.springy) {
-                        dragOffset = 0
-                    }
-                }
-            }
-    }
 }
 
-// MARK: - Depth clock
+// MARK: - Notification card
 
-/// A large clock with a vertical glass gradient and layered shadows,
-/// which gives the iOS 27 depth effect without any new API.
-struct DepthClockText: View {
-    let time: String
-    let weight: Font.Weight
-
-    var body: some View {
-        let font = Font.system(size: 92, weight: weight, design: .rounded)
-        Text(time)
-            .font(font)
-            .kerning(-2)
-            .foregroundColor(Color.clear)
-            .overlay(
-                LinearGradient(
-                    colors: [Color.white, Color.white.opacity(0.70)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .mask(
-                    Text(time)
-                        .font(font)
-                        .kerning(-2)
-                )
-            )
-            .shadow(color: Color.black.opacity(0.35), radius: 1, x: 0, y: 2)
-            .shadow(color: Color(red: 0.42, green: 0.62, blue: 1.0).opacity(0.38), radius: 26, x: 0, y: 12)
-    }
-}
-
-// MARK: - Lock widgets
-
-private struct WeatherWidgetCard: View {
-    @Environment(\.glassDarkMode) private var darkMode
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: "cloud.sun.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Color(red: 1.0, green: 0.80, blue: 0.35))
-                Spacer()
-                Text("18°")
-                    .font(.system(size: 16, weight: .semibold).monospacedDigit())
-            }
-            Text("Clear night")
-                .font(.system(size: 12, weight: .semibold))
-            Text("Perfect for glass")
-                .font(.system(size: 10, weight: .regular))
-                .foregroundColor(NewOSTheme.secondary(darkMode))
-        }
-        .foregroundColor(NewOSTheme.primary(darkMode))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .liquidGlass(cornerRadius: 22, tint: Color(red: 1.0, green: 0.72, blue: 0.35), tintOpacity: 0.12)
-    }
-}
-
-private struct BatteryWidgetCard: View {
-    @EnvironmentObject private var os: NewOSState
-    @Environment(\.glassDarkMode) private var darkMode
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: "battery.100")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(Color(red: 0.45, green: 0.95, blue: 0.62))
-                Spacer()
-                Text("\(Int(os.batteryLevel * 100))%")
-                    .font(.system(size: 16, weight: .semibold).monospacedDigit())
-            }
-            Text("Battery")
-                .font(.system(size: 12, weight: .semibold))
-            Text("All day on legacy HW")
-                .font(.system(size: 10, weight: .regular))
-                .foregroundColor(NewOSTheme.secondary(darkMode))
-        }
-        .foregroundColor(NewOSTheme.primary(darkMode))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .liquidGlass(cornerRadius: 22, tint: Color(red: 0.45, green: 0.95, blue: 0.62), tintOpacity: 0.12)
-    }
-}
-
-private struct EmptyNotificationsCard: View {
-    @Environment(\.glassDarkMode) private var darkMode
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "bell.slash.fill")
-                .font(.system(size: 13, weight: .semibold))
-            Text("No new notifications")
-                .font(.system(size: 12, weight: .medium))
-            Spacer()
-        }
-        .foregroundColor(NewOSTheme.secondary(darkMode))
-        .padding(14)
-        .liquidGlass(cornerRadius: 22, interactive: false)
-    }
-}
-
-/// A glass notification that can be swiped away.
+/// A frosted notification, like iOS 26 Liquid Glass notifications.
 struct LockNotificationCard: View {
-    @EnvironmentObject private var os: NewOSState
-    @Environment(\.glassDarkMode) private var darkMode
-
     let notification: OSNotification
+    var onDismiss: () -> Void
 
-    @State private var offset: CGSize = .zero
+    @State private var offset: CGFloat = 0
 
     var body: some View {
-        HStack(alignment: .top, spacing: 11) {
-            Image(systemName: notification.symbolName)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(.white)
-                .frame(width: 30, height: 30)
-                .background(Circle().fill(notification.accent.opacity(0.95)))
+        HStack(alignment: .top, spacing: 10) {
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(
+                    LinearGradient(colors: [notification.accent, notification.accent.opacity(0.62)],
+                                   startPoint: .top, endPoint: .bottom)
+                )
+                .frame(width: 38, height: 38)
+                .overlay(
+                    Image(systemName: notification.symbolName)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(.white)
+                )
 
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text(notification.title)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(NewOSTheme.primary(darkMode))
-                    Spacer(minLength: 4)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(notification.appName.uppercased())
+                        .font(.system(size: 10, weight: .semibold))
+                        .kerning(0.3)
+                        .foregroundColor(.white.opacity(0.62))
+                    Spacer(minLength: 0)
                     Text(notification.minutesAgo == 0 ? "now" : "\(notification.minutesAgo)m")
-                        .font(.system(size: 10, weight: .regular))
-                        .foregroundColor(NewOSTheme.secondary(darkMode))
+                        .font(.system(size: 11))
+                        .foregroundColor(.white.opacity(0.5))
                 }
+                Text(notification.title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
                 Text(notification.message)
-                    .font(.system(size: 12, weight: .regular))
-                    .foregroundColor(NewOSTheme.secondary(darkMode))
+                    .font(.system(size: 12))
+                    .foregroundColor(.white.opacity(0.76))
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(12)
-        .liquidGlass(cornerRadius: 24,
-                     tint: notification.accent,
-                     tintOpacity: 0.10,
-                     fillOpacity: 0.16)
-        .offset(x: offset.width)
-        .opacity(Double(max(0.0, 1 - abs(offset.width) / 260)))
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .environment(\.colorScheme, .dark)
+                .opacity(0.9)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+        )
+        .offset(x: offset)
         .gesture(
-            DragGesture(minimumDistance: 8)
+            DragGesture(minimumDistance: 12)
                 .onChanged { value in
-                    offset = value.translation
+                    offset = min(0, value.translation.width)
                 }
                 .onEnded { value in
-                    if abs(value.translation.width) > 100 || abs(value.predictedEndTranslation.width) > 200 {
-                        os.dismiss(notification)
-                        offset = .zero
+                    if value.translation.width < -80 {
+                        onDismiss()
                     } else {
-                        withAnimation(NewOSTheme.springy) {
-                            offset = .zero
-                        }
+                        withAnimation(NewOSTheme.springy) { offset = 0 }
                     }
                 }
         )

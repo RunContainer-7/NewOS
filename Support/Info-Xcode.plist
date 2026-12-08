@@ -60,6 +60,31 @@
 		<string>instagram</string>
 		<string>music</string>
 		<string>maps</string>
+		<string>weather</string>
+		<string>sms</string>
+		<string>tel</string>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>NewOS shows your photos in its Photos app, the same way iOS does.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>NewOS saves the photos that you take with its Camera app.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>NewOS uses the camera for its Camera app.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>NewOS shows your contacts in its Contacts app.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>NewOS shows your events in its Calendar app.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>NewOS shows your events in its Calendar app.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>NewOS shows and controls the music on your phone.</string>
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundlePrimaryIcon</key>
+		<dict>
+			<key>CFBundleIconName</key>
+			<string>AppIcon</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

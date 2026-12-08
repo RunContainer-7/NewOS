@@ -1,32 +1,29 @@
 import SwiftUI
 
 /// Composes the whole simulated OS: wallpaper, lock screen, Home Screen,
-/// apps, Control Center, Siri, plus the system gestures.
+/// apps, Control Center, Siri, plus the system chrome and gestures.
 struct RootView: View {
     @EnvironmentObject private var os: NewOSState
+    @StateObject private var musicStore = MusicStore()
 
     var body: some View {
         ZStack {
-            // Wallpaper sits under everything and animates on its own.
             MeshWallpaperView(style: os.wallpaperStyle)
                 .id(os.wallpaperStyle.id)
 
-            // Lock screen, Home Screen or an open app.
             contentLayer
 
-            // A screen-wide dim driven by the brightness slider.
             Color.black
                 .opacity(os.dimmingOpacity)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
 
-            // Gesture hot zones for the system gestures.
             cornerSwipeZone
+            chrome
             homeIndicator
 
             if os.isControlCenterOpen {
                 ControlCenterView()
-                    .transition(.move(edge: .top).combined(with: .opacity))
                     .zIndex(3)
             }
 
@@ -36,13 +33,14 @@ struct RootView: View {
                     .zIndex(4)
             }
         }
+        .environmentObject(musicStore)
         .environment(\.glassDarkMode, os.isDarkMode)
         .environment(\.glassIntensity, os.glassIntensity)
         .preferredColorScheme(os.isDarkMode ? .dark : .light)
         .edgesIgnoringSafeArea(.all)
     }
 
-    // MARK: Layers
+    // MARK: - Layers
 
     @ViewBuilder
     private var contentLayer: some View {
@@ -52,7 +50,7 @@ struct RootView: View {
                     .transition(.opacity)
             } else if os.hasOpenApp {
                 appLayer
-                    .transition(.scale(scale: 0.84).combined(with: .opacity))
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
             } else {
                 HomeScreenView()
                     .transition(.opacity)
@@ -77,12 +75,41 @@ struct RootView: View {
             TerminalAppView()
         case .camera:
             CameraAppView()
+        case .photos:
+            PhotosAppView()
+        case .contacts:
+            ContactsAppView()
+        case .calendar:
+            CalendarAppView()
+        case .music:
+            MusicAppView()
+        case .shortcuts:
+            ShortcutsAppView()
         case .none:
             HomeScreenView()
         }
     }
 
-    // MARK: Swipe down from the top-right corner opens Control Center.
+    // MARK: - System chrome
+
+    /// The status bar and the Dynamic Island.
+    private var chrome: some View {
+        ZStack(alignment: .top) {
+            VStack(spacing: 0) {
+                IOSStatusBar()
+                    .padding(.top, 8)
+                Spacer(minLength: 0)
+            }
+
+            IOSDynamicIsland()
+                .padding(.top, 10)
+        }
+        .opacity(os.isControlCenterOpen || os.isSiriActive ? 0 : 1)
+        .allowsHitTesting(!os.isControlCenterOpen && !os.isSiriActive)
+        .zIndex(2)
+    }
+
+    // MARK: - Swipe down from the top-right corner opens Control Center.
 
     @ViewBuilder
     private var cornerSwipeZone: some View {
@@ -101,11 +128,11 @@ struct RootView: View {
         }
     }
 
-    // MARK: Home indicator
+    // MARK: - Home indicator
 
     @ViewBuilder
     private var homeIndicator: some View {
-        if !os.isLocked {
+        if !os.isControlCenterOpen && !os.isSiriActive {
             VStack {
                 Spacer()
                 HomeIndicatorBar()
@@ -151,14 +178,14 @@ struct CornerSwipeCatcher: View {
 
 // MARK: - Home indicator
 
-/// The floating bar at the bottom of the screen.
-/// Swipe up to leave an app. Long press to talk to the assistant.
+/// The bar at the bottom of the screen.
+/// Swipe up to unlock, leave an app or close Control Center.
+/// Long press to talk to the assistant.
 struct HomeIndicatorBar: View {
     @EnvironmentObject private var os: NewOSState
     @Environment(\.glassDarkMode) private var darkMode
 
     @State private var lift: CGFloat = 0
-    @State private var pressed = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -176,16 +203,18 @@ struct HomeIndicatorBar: View {
                             let travelled = value.translation.height
                             withAnimation(NewOSTheme.springy) { lift = 0 }
                             if travelled < -34 {
-                                if os.hasOpenApp {
+                                if os.isLocked {
+                                    os.unlock()
+                                } else if os.hasOpenApp {
                                     os.goHome()
-                                } else if os.isControlCenterOpen {
-                                    os.setControlCenter(false)
                                 }
                             }
                         }
                 )
                 .onLongPressGesture(minimumDuration: 0.45) {
-                    os.activateSiri()
+                    if !os.isLocked {
+                        os.activateSiri()
+                    }
                 }
                 .padding(.bottom, 9)
                 .padding(.top, 16)

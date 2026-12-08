@@ -1,216 +1,349 @@
 import SwiftUI
 
-/// The NewOS Control Center. Swipe down from the top-right corner to open it.
-/// The brightness slider dims the whole screen through the root overlay.
+/// Control Center in the iOS 26 style: glass modules over a blurred wallpaper,
+/// a round connectivity cluster, tall white sliders and compact toggles.
 struct ControlCenterView: View {
     @EnvironmentObject private var os: NewOSState
-    @Environment(\.glassDarkMode) private var darkMode
+    @EnvironmentObject private var music: MusicStore
 
-    private let toggleColumns = [
-        GridItem(.flexible(), spacing: 8),
-        GridItem(.flexible(), spacing: 8)
-    ]
+    @State private var dragUp: CGFloat = 0
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .top) {
-                Color.black.opacity(0.30)
-                    .ignoresSafeArea()
-                    .contentShape(Rectangle())
-                    .onTapGesture { os.setControlCenter(false) }
+        ZStack {
+            background
 
-                VStack(spacing: 12) {
-                    grabber
+            VStack(spacing: 10) {
+                IOSStatusBar()
+                    .padding(.top, 10)
 
-                    HStack(alignment: .top, spacing: 12) {
-                        connectivityCard
-                        slidersCard
-                    }
+                Color.clear.frame(height: 6)
 
-                    nowPlayingCard
-
-                    HStack(spacing: 10) {
-                        GlassTextButton(title: "Lock", symbolName: "lock.fill") {
-                            os.lock()
-                        }
-                        GlassTextButton(title: "Siri", symbolName: "sparkles") {
-                            os.activateSiri()
-                        }
-                        GlassTextButton(title: "Home", symbolName: "house.fill") {
-                            os.goHome()
-                        }
-                        Spacer()
-                    }
-
-                    Spacer(minLength: 0)
+                HStack(alignment: .top, spacing: 10) {
+                    connectivityModule
+                    mediaModule
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, max(48, geo.safeAreaInsets.top + 10))
-                .padding(.bottom, max(20, geo.safeAreaInsets.bottom))
+                .frame(height: 172)
+
+                HStack(alignment: .top, spacing: 10) {
+                    CCSlider(symbolName: "sun.max.fill",
+                             value: os.brightness) { value in
+                        os.brightness = value
+                    }
+                    .frame(width: 80)
+
+                    CCSlider(symbolName: "speaker.wave.2.fill",
+                             value: os.volume) { value in
+                        os.volume = value
+                    }
+                    .frame(width: 80)
+
+                    VStack(spacing: 10) {
+                        CCToggle(symbolName: "moon.fill",
+                                 isOn: os.isDarkMode,
+                                 tint: Color(red: 0.36, green: 0.34, blue: 0.98)) {
+                            os.toggleDarkMode()
+                        }
+                        CCToggle(symbolName: "flashlight.off.fill",
+                                 isOn: os.isFlashlightOn,
+                                 tint: Color(white: 0.92)) {
+                            os.toggleFlashlight()
+                            Torch.set(os.isFlashlightOn)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .frame(height: 190)
+
+                mirroringPill
+
+                Spacer(minLength: 0)
+
+                HStack(spacing: 6) {
+                    ForEach(0..<2, id: \.self) { index in
+                        Circle()
+                            .fill(Color.white.opacity(index == 0 ? 0.92 : 0.35))
+                            .frame(width: 7, height: 7)
+                    }
+                }
+                .padding(.bottom, 22)
             }
+            .padding(.horizontal, 16)
+            .offset(y: dragUp)
         }
-    }
-
-    // MARK: Header
-
-    private var grabber: some View {
-        VStack(spacing: 6) {
-            Capsule()
-                .fill(Color.white.opacity(0.55))
-                .frame(width: 44, height: 5)
-
-            Text("Control Center")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(.white.opacity(0.75))
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 6)
-        .contentShape(Rectangle())
         .gesture(
-            DragGesture()
+            DragGesture(minimumDistance: 12)
+                .onChanged { value in
+                    dragUp = min(0, value.translation.height)
+                }
                 .onEnded { value in
-                    if value.translation.height > 44 {
+                    withAnimation(NewOSTheme.panel) { dragUp = 0 }
+                    if value.translation.height < -70 || value.predictedEndTranslation.height < -140 {
                         os.setControlCenter(false)
                     }
                 }
         )
+        .ignoresSafeArea()
+        .transition(.move(edge: .top).combined(with: .opacity))
     }
 
-    // MARK: Connectivity
+    // MARK: - Background
 
-    private var connectivityCard: some View {
-        VStack(spacing: 10) {
-            LazyVGrid(columns: toggleColumns, spacing: 10) {
-                GlassCircleButton(symbolName: "wifi",
-                                  size: 44,
-                                  isOn: os.wifiEnabled,
-                                  activeColor: Color(red: 0.28, green: 0.60, blue: 1.0),
-                                  caption: "Wi-Fi",
-                                  action: { os.toggleWiFi() })
-
-                GlassCircleButton(symbolName: "dot.radiowaves.left.and.right",
-                                  size: 44,
-                                  isOn: os.bluetoothEnabled,
-                                  activeColor: Color(red: 0.28, green: 0.60, blue: 1.0),
-                                  caption: "Bluetooth",
-                                  action: { os.toggleBluetooth() })
-
-                GlassCircleButton(symbolName: "airplane",
-                                  size: 44,
-                                  isOn: os.airplaneMode,
-                                  activeColor: Color(red: 1.0, green: 0.58, blue: 0.22),
-                                  caption: "Airplane",
-                                  action: { os.toggleAirplaneMode() })
-
-                GlassCircleButton(symbolName: "moon.fill",
-                                  size: 44,
-                                  isOn: os.isDarkMode,
-                                  activeColor: Color(red: 0.55, green: 0.42, blue: 1.0),
-                                  caption: "Dark Mode",
-                                  action: { os.toggleDarkMode() })
-            }
-
-            GlassPillToggle(symbolName: "airplayvideo",
-                            title: "Mirroring",
-                            subtitle: os.screenMirroring ? "NewOS Display" : "Off",
-                            isOn: os.screenMirroring,
-                            activeColor: Color(red: 0.42, green: 0.48, blue: 1.0),
-                            action: { os.toggleScreenMirroring() })
+    private var background: some View {
+        ZStack {
+            MeshWallpaperView(style: os.wallpaperStyle, animationEnabled: false)
+                .blur(radius: 38, opaque: true)
+            Color.black.opacity(0.28)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity)
-        .liquidGlass(cornerRadius: 28, fillOpacity: 0.10)
+        .ignoresSafeArea()
     }
 
-    // MARK: Brightness and volume
+    // MARK: - Connectivity
 
-    private var slidersCard: some View {
-        HStack(spacing: 12) {
-            VerticalGlassSlider(symbolName: "sun.max.fill",
-                                value: $os.brightness,
-                                height: 168,
-                                width: 62,
-                                tint: Color(red: 1.0, green: 0.97, blue: 0.90))
-
-            VerticalGlassSlider(symbolName: "speaker.wave.2.fill",
-                                value: $os.volume,
-                                height: 168,
-                                width: 62,
-                                tint: Color(red: 0.92, green: 0.95, blue: 1.0))
+    private var connectivityModule: some View {
+        CCModule {
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    CCConnectivityCircle(symbol: "airplane",
+                                         isOn: os.airplaneMode,
+                                         tint: Color(red: 1.00, green: 0.58, blue: 0.16)) {
+                        os.toggleAirplaneMode()
+                    }
+                    CCConnectivityCircle(symbol: "antenna.radiowaves.left.and.right",
+                                         isOn: !os.airplaneMode,
+                                         tint: Color(red: 0.20, green: 0.78, blue: 0.35)) {}
+                    }
+                HStack(spacing: 8) {
+                    CCConnectivityCircle(symbol: "wifi",
+                                         isOn: os.wifiEnabled,
+                                         tint: Color(red: 0.20, green: 0.52, blue: 1.00)) {
+                        os.toggleWiFi()
+                    }
+                    CCConnectivityCircle(symbol: "bluetooth",
+                                         isOn: os.bluetoothEnabled,
+                                         tint: Color(red: 0.20, green: 0.52, blue: 1.00)) {
+                        os.toggleBluetooth()
+                    }
+                }
+            }
         }
-        .padding(12)
-        .liquidGlass(cornerRadius: 28, fillOpacity: 0.10)
     }
 
-    // MARK: Now playing
+    // MARK: - Media
 
-    private var nowPlayingCard: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(
-                            LinearGradient(colors: [Color(red: 0.35, green: 0.55, blue: 1.0),
-                                                    Color(red: 0.66, green: 0.32, blue: 0.98)],
-                                           startPoint: .topLeading,
-                                           endPoint: .bottomTrailing)
-                        )
-                    Image(systemName: "music.note")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(.white)
+    private var mediaModule: some View {
+        CCModule {
+            VStack(spacing: 8) {
+                if music.hasItem {
+                    HStack(spacing: 9) {
+                        Group {
+                            if let artwork = music.artwork {
+                                Image(uiImage: artwork).resizable().scaledToFill()
+                            } else {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(Color.white.opacity(0.16))
+                                    .overlay(Image(systemName: "music.note")
+                                        .font(.system(size: 16))
+                                        .foregroundColor(.white.opacity(0.7)))
+                            }
+                        }
+                        .frame(width: 40, height: 40)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(music.title)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                            Text(music.artist)
+                                .font(.system(size: 10))
+                                .foregroundColor(.white.opacity(0.6))
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                } else {
+                    VStack(spacing: 4) {
+                        Image(systemName: "music.note")
+                            .font(.system(size: 22, weight: .medium))
+                            .foregroundColor(.white.opacity(0.45))
+                        Text("Not Playing")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(.white.opacity(0.55))
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(width: 46, height: 46)
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(os.nowPlaying.track.title)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(NewOSTheme.primary(darkMode))
-                        .lineLimit(1)
-                    Text(os.nowPlaying.track.artist)
-                        .font(.system(size: 11, weight: .regular))
-                        .foregroundColor(NewOSTheme.secondary(darkMode))
-                        .lineLimit(1)
+                HStack(spacing: 18) {
+                    Button(action: music.previous) {
+                        Image(systemName: "backward.fill")
+                            .font(.system(size: 15))
+                            .foregroundColor(.white.opacity(music.hasItem ? 0.95 : 0.3))
+                    }
+                    Button(action: music.playPause) {
+                        Image(systemName: music.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 19))
+                            .foregroundColor(.white.opacity(music.hasItem ? 0.95 : 0.3))
+                    }
+                    Button(action: music.next) {
+                        Image(systemName: "forward.fill")
+                            .font(.system(size: 15))
+                            .foregroundColor(.white.opacity(music.hasItem ? 0.95 : 0.3))
+                    }
                 }
-
-                Spacer(minLength: 4)
-
-                Button(action: { os.previousTrack() }) {
-                    Image(systemName: "backward.fill")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(NewOSTheme.primary(darkMode))
-                        .frame(width: 30, height: 30)
-                }
-                .buttonStyle(IconButtonStyle())
-
-                Button(action: { os.togglePlayback() }) {
-                    Image(systemName: os.nowPlaying.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(NewOSTheme.primary(darkMode))
-                        .frame(width: 34, height: 34)
-                        .liquidGlass(cornerRadius: 17, interactive: false)
-                }
-                .buttonStyle(IconButtonStyle())
-
-                Button(action: { os.nextTrack() }) {
-                    Image(systemName: "forward.fill")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(NewOSTheme.primary(darkMode))
-                        .frame(width: 30, height: 30)
-                }
-                .buttonStyle(IconButtonStyle())
+                .padding(.bottom, 2)
             }
-
-            HStack(spacing: 8) {
-                Text(NewOSState.timeText(seconds: os.nowPlaying.progress * os.nowPlaying.track.duration))
-                    .font(.system(size: 9, weight: .medium).monospacedDigit())
-                    .foregroundColor(NewOSTheme.secondary(darkMode))
-                GlassProgressBar(value: os.nowPlaying.progress)
-                Text(NewOSState.timeText(seconds: os.nowPlaying.track.duration))
-                    .font(.system(size: 9, weight: .medium).monospacedDigit())
-                    .foregroundColor(NewOSTheme.secondary(darkMode))
+            .contentShape(Rectangle())
+            .onTapGesture {
+                os.open(.music)
             }
         }
-        .padding(14)
-        .liquidGlass(cornerRadius: 26, fillOpacity: 0.12)
+    }
+
+    // MARK: - Mirroring
+
+    private var mirroringPill: some View {
+        Button {
+            os.toggleScreenMirroring()
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "rectangle.on.rectangle")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(.white)
+                Text(os.screenMirroring ? "Screen Mirroring On" : "Screen Mirroring")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(.white)
+                Spacer()
+                Image(systemName: "airplayvideo")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(os.screenMirroring ? Color(red: 0.35, green: 0.62, blue: 1.0) : .white.opacity(0.55))
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 54)
+            .background(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(Color.white.opacity(os.screenMirroring ? 0.20 : 0.12))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+            )
+        }
+        .buttonStyle(IconButtonStyle())
+    }
+}
+
+// MARK: - Module container
+
+private struct CCModule<Content: View>: View {
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .padding(10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(Color.white.opacity(0.12))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+            )
+    }
+}
+
+// MARK: - Connectivity circle
+
+private struct CCConnectivityCircle: View {
+    let symbol: String
+    let isOn: Bool
+    let tint: Color
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundColor(isOn ? .white : Color.white.opacity(0.85))
+                .frame(width: 52, height: 52)
+                .background(
+                    Circle()
+                        .fill(isOn ? tint : Color.white.opacity(0.14))
+                )
+        }
+        .buttonStyle(IconButtonStyle())
+    }
+}
+
+// MARK: - Slider
+
+private struct CCSlider: View {
+    let symbolName: String
+    let value: Double
+    var onChange: (Double) -> Void
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .bottom) {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(Color.white.opacity(0.14))
+
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(Color.white.opacity(0.92))
+                    .frame(height: max(36, geo.size.height * min(1, max(0, value))))
+
+                VStack {
+                    Spacer()
+                    Image(systemName: symbolName)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundColor(Color.black.opacity(0.55))
+                        .padding(.bottom, 14)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+            )
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { gesture in
+                        let newValue = 1 - gesture.location.y / geo.size.height
+                        onChange(min(1, max(0, newValue)))
+                    }
+            )
+        }
+    }
+}
+
+// MARK: - Toggle
+
+private struct CCToggle: View {
+    let symbolName: String
+    let isOn: Bool
+    let tint: Color
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbolName)
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundColor(isOn ? .white : Color.white.opacity(0.85))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .fill(isOn ? tint.opacity(0.85) : Color.white.opacity(0.14))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+                )
+        }
+        .buttonStyle(IconButtonStyle())
     }
 }

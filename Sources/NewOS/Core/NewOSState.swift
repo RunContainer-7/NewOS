@@ -13,24 +13,34 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
     case notes
     case terminal
     case camera
+    case photos
+    case contacts
+    case calendar
+    case music
+    case shortcuts
 
     var id: String { rawValue }
 
     /// Apps shown in the Home Screen grid, in this order.
-    static let library: [NewOSAppID] = [.settings, .safari, .notes, .calculator, .terminal, .camera]
+    static let library: [NewOSAppID] = [.calendar, .contacts, .notes, .calculator, .shortcuts, .settings, .terminal]
 
     /// Apps shown in the floating dock by default.
-    static let defaultDock: [NewOSAppID] = [.safari, .notes, .settings]
+    static let defaultDock: [NewOSAppID] = [.safari, .photos, .camera, .music]
 
     var title: String {
         switch self {
         case .none: return "Home"
         case .settings: return "Settings"
-        case .safari: return "Browser"
+        case .safari: return "Safari"
         case .calculator: return "Calculator"
         case .notes: return "Notes"
         case .terminal: return "Terminal"
         case .camera: return "Camera"
+        case .photos: return "Photos"
+        case .contacts: return "Contacts"
+        case .calendar: return "Calendar"
+        case .music: return "Music"
+        case .shortcuts: return "Shortcuts"
         }
     }
 
@@ -44,6 +54,11 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
         case .notes: return "note.text"
         case .terminal: return "chevron.left.forwardslash.chevron.right"
         case .camera: return "camera.fill"
+        case .photos: return "photo.on.rectangle.angled"
+        case .contacts: return "person.crop.circle.fill"
+        case .calendar: return "calendar"
+        case .music: return "music.note"
+        case .shortcuts: return "square.stack.3d.up.fill"
         }
     }
 
@@ -57,13 +72,23 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
         case .safari:
             return [Color(red: 0.24, green: 0.62, blue: 1.00), Color(red: 0.08, green: 0.32, blue: 0.85)]
         case .calculator:
-            return [Color(red: 1.00, green: 0.68, blue: 0.24), Color(red: 0.94, green: 0.42, blue: 0.10)]
+            return [Color(red: 0.30, green: 0.30, blue: 0.32), Color(red: 0.10, green: 0.10, blue: 0.11)]
         case .notes:
-            return [Color(red: 1.00, green: 0.86, blue: 0.35), Color(red: 0.95, green: 0.62, blue: 0.10)]
+            return [Color(red: 0.99, green: 0.84, blue: 0.24), Color(red: 0.97, green: 0.72, blue: 0.15)]
         case .terminal:
             return [Color(red: 0.13, green: 0.17, blue: 0.15), Color(red: 0.02, green: 0.05, blue: 0.04)]
         case .camera:
             return [Color(red: 0.32, green: 0.34, blue: 0.40), Color(red: 0.10, green: 0.11, blue: 0.15)]
+        case .photos:
+            return [Color(white: 0.98), Color(white: 0.90)]
+        case .contacts:
+            return [Color(white: 0.96), Color(white: 0.88)]
+        case .calendar:
+            return [Color(white: 0.98), Color(white: 0.92)]
+        case .music:
+            return [Color(red: 0.99, green: 0.31, blue: 0.42), Color(red: 0.93, green: 0.12, blue: 0.36)]
+        case .shortcuts:
+            return [Color(red: 0.38, green: 0.55, blue: 1.00), Color(red: 0.55, green: 0.32, blue: 0.96)]
         }
     }
 
@@ -75,6 +100,11 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
         case .calculator: return Color(red: 1.00, green: 0.58, blue: 0.20)
         case .settings: return Color(red: 0.70, green: 0.72, blue: 0.78)
         case .safari: return Color(red: 0.35, green: 0.70, blue: 1.00)
+        case .photos: return Color(red: 0.98, green: 0.55, blue: 0.25)
+        case .contacts: return Color(red: 0.62, green: 0.64, blue: 0.68)
+        case .calendar: return Color(red: 0.96, green: 0.25, blue: 0.21)
+        case .music: return Color(red: 0.99, green: 0.31, blue: 0.42)
+        case .shortcuts: return Color(red: 0.38, green: 0.55, blue: 1.00)
         case .none: return .white
         }
     }
@@ -207,6 +237,7 @@ final class NewOSState: ObservableObject {
                            minutesAgo: 24)
         ]
         self.nowPlaying = NowPlayingItem(track: trackList[0], isPlaying: false, progress: 0.18)
+        UIDevice.current.isBatteryMonitoringEnabled = true
 
         ticker = Timer.publish(every: 1, on: .main, in: .common)
             .autoconnect()
@@ -542,6 +573,11 @@ final class NewOSState: ObservableObject {
 
     private func tick(_ date: Date) {
         currentDate = date
+
+        let realBattery = UIDevice.current.batteryLevel
+        if realBattery >= 0 {
+            batteryLevel = Double(realBattery)
+        }
 
         if nowPlaying.isPlaying {
             let step = 1.0 / max(nowPlaying.track.duration, 1)
