@@ -1,5 +1,52 @@
 # NewOS
 
-Simulates iOS 27 for older iOS users.
+An interactive iOS 27 simulator for older iPhones. It uses only iOS 15 APIs, so it runs
+on iOS 15.0 and later.
 
-This repository is the home for the NewOS app.
+## Download
+
+- Docs and IPA: https://newos-dou74f.freebuff.site
+- Release with the IPA: https://github.com/RunContainer-7/NewOS/releases/tag/v27.0-unsigned
+- Build runs: https://github.com/RunContainer-7/NewOS/actions/workflows/build-ipa.yml
+
+The IPA is unsigned. Sign it with AltStore, Sidekick, Sideloadly or your own certificate
+before you install it.
+
+## Build
+
+GitHub Actions builds the app on a `macos-15` runner:
+
+1. `xcodegen generate` creates `NewOS.xcodeproj` from `project.yml`.
+2. `xcodebuild -sdk iphoneos ... CODE_SIGNING_ALLOWED=NO` builds for a generic device.
+3. `Payload/NewOS.app` is zipped into `NewOS-unsigned.ipa`.
+4. The IPA is uploaded as an artifact and attached to the `v27.0-unsigned` release.
+
+There is no signing step, because the repository has no Apple Developer certificate.
+Note: the `macos-14` label is not available to this account, so the job uses `macos-15`.
+
+## Layout
+
+```
+Package.swift                  SwiftPM package, iOS 15 deployment target
+xtool.yml, Support/Info.plist  xtool build (unsigned device build)
+project.yml                    XcodeGen project for GitHub Actions
+Support/Info-Xcode.plist       Info.plist used by the Xcode build
+Sources/NewOS/
+  NewOSApp.swift               Entry point, hidden status bar
+  Core/                        OS state, assistant, system information
+  Design/                      Liquid Glass, controls, wallpapers, theme
+  Views/                       Lock screen, Home Screen, Control Center, Siri, root
+  BuiltInApps/                 Settings, Browser, Notes, Calculator, Terminal, Camera
+```
+
+## What is inside
+
+- Backported Liquid Glass: `UIVisualEffectView` blur, specular sheen, angled edge, spring
+  press physics, 0.5x to 1.5x intensity.
+- Lock screen with a depth clock, widgets, swipe-away notifications and swipe to unlock.
+- Home Screen with an expandable status island, glass app grid, dock and URL-scheme
+  launchers for real apps.
+- Control Center with toggles, sliders and a working screen dimmer.
+- An offline assistant with an iridescent border and command handling.
+- Built-in apps: Settings, WKWebView browser, Notes (UserDefaults), Calculator, Terminal
+  with `neofetch`, and a simulated camera.
