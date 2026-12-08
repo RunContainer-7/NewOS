@@ -1,0 +1,24 @@
+name: Smoke test
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    name: Linux runner check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Say hello
+        run: |
+          uname -a
+          echo "ubuntu runner works"
+
+  mac:
+    name: macOS runner check
+    runs-on: macos-14
+    steps:
+      - name: Say hello
+        run: |
+          uname -a
+          xcodebuild -version

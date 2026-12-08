@@ -13,10 +13,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: ipa-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   build:
     name: Build NewOS.ipa
