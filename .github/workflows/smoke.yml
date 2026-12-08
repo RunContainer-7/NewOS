@@ -14,11 +14,23 @@ jobs:
           uname -a
           echo "ubuntu runner works"
 
-  mac:
-    name: macOS runner check
-    runs-on: macos-14
+  mac13:
+    name: macOS 13 check
+    runs-on: macos-13
     steps:
       - name: Say hello
-        run: |
-          uname -a
-          xcodebuild -version
+        run: uname -a
+
+  mac15:
+    name: macOS 15 check
+    runs-on: macos-15
+    steps:
+      - name: Say hello
+        run: uname -a
+
+  maclatest:
+    name: macOS latest check
+    runs-on: macos-latest
+    steps:
+      - name: Say hello
+        run: uname -a
