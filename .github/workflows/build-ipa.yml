@@ -6,7 +6,6 @@ on:
     branches: [main]
     paths:
       - "Sources/**"
-      - "Support/Info-Xcode.plist"
       - "project.yml"
       - ".github/workflows/build-ipa.yml"
 
@@ -16,34 +15,24 @@ permissions:
 jobs:
   build:
     name: Build NewOS.ipa
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 40
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Show tool versions
-        run: |
-          xcodebuild -version
-          swift --version
-
-      - name: Add sources from the NewOS archive
+      - name: Add sources from the archive
         run: |
           set -euo pipefail
-          if [ -d Sources/NewOS ]; then
-            echo "Sources are already in the repository."
-            exit 0
-          fi
-          SOURCE_URL="https://newos-dou74f-preview.freebuff.site/newos-source.tar.xz"
-          curl -fsSL "$SOURCE_URL" -o /tmp/newos-source.tar.xz
-          echo "19ac3e23d5690bee288e57a1a042128061430d811fe999d8fba877083ef3db46  /tmp/newos-source.tar.xz" | shasum -a 256 -c -
-          tar -xJf /tmp/newos-source.tar.xz --exclude='.github/*'
-          ls -R Sources | head -40
+          xcodebuild -version
+          if [ -d Sources/NewOS ]; then exit 0; fi
+          curl -fsSL "https://newos-dou74f-preview.freebuff.site/newos-source.tar.xz" -o /tmp/src.tar.xz
+          echo "19ac3e23d5690bee288e57a1a042128061430d811fe999d8fba877083ef3db46  /tmp/src.tar.xz" | shasum -a 256 -c -
+          tar -xJf /tmp/src.tar.xz --exclude='.github/*'
           git config user.name "NewOS Builder"
           git config user.email "builder@users.noreply.github.com"
           git add Sources Support project.yml Package.swift xtool.yml
-          git commit -m "chore: add NewOS sources from the build archive"
+          git commit -m "chore: add NewOS sources [skip ci]"
           git push
 
       - name: Install XcodeGen
@@ -52,27 +41,18 @@ jobs:
       - name: Generate the Xcode project
         run: xcodegen generate
 
-      - name: Build for a device without signing
+      - name: Build without signing
         run: |
-          set -euo pipefail
-          xcodebuild \
-            -project NewOS.xcodeproj \
-            -scheme NewOS \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination "generic/platform=iOS" \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build > /tmp/xcodebuild.log 2>&1 || {
-              echo "=== BUILD FAILED ==="
-              grep -E "error:" /tmp/xcodebuild.log | head -80 || true
-              echo "=== LAST LINES ==="
-              tail -40 /tmp/xcodebuild.log
+          set -o pipefail
+          xcodebuild -project NewOS.xcodeproj -scheme NewOS -configuration Release -sdk iphoneos \
+            -destination "generic/platform=iOS" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
+            > /tmp/xcodebuild.log 2>&1 || {
+              echo "BUILD FAILED"
+              grep -E "error:" /tmp/xcodebuild.log | sort -u | head -50
               exit 1
             }
-          tail -5 /tmp/xcodebuild.log
+          tail -3 /tmp/xcodebuild.log
 
       - name: Package the IPA
         run: |
@@ -85,33 +65,40 @@ jobs:
           /usr/bin/zip -qry NewOS-unsigned.ipa Payload
           rm -rf Payload
           ls -lh NewOS-unsigned.ipa
-          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
-          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist"
 
-      - name: Upload the build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: xcodebuild-log
-          path: /tmp/xcodebuild.log
-          if-no-files-found: ignore
+      - name: Report a failed build
+        if: failure()
+        run: |
+          {
+            echo "# NewOS IPA build result"
+            echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo '```'
+            if [ -f /tmp/xcodebuild.log ]; then
+              grep -E "error:" /tmp/xcodebuild.log | sort -u | head -50
+            else
+              echo "No xcodebuild log was produced."
+            fi
+            echo '```'
+          } > build-report.md
+          git add build-report.md
+          git commit -m "ci: record the failed IPA build [skip ci]" || true
+          git push || true
 
-      - name: Upload the IPA as an artifact
+      - name: Upload the IPA
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: NewOS-unsigned-ipa
           path: NewOS-unsigned.ipa
-          if-no-files-found: error
 
-      - name: Publish the IPA on a release
+      - name: Publish the release
+        if: success()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v27.0-unsigned
           name: NewOS 27.0 - unsigned IPA
-          body: |
-            NewOS is an iOS 27 simulator for iOS 15.0 and later.
-
-            The IPA is unsigned. Sign it with AltStore, Sidekick, Sideloadly or your own certificate before you install it.
+          body: Unsigned IPA for iOS 15.0 and later. Sign it before you install it.
           files: NewOS-unsigned.ipa
-          fail_on_unmatched_files: true
           make_latest: true
