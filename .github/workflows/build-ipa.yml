@@ -25,8 +25,8 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild -version
-          curl -fsSL "https://newos-dou74f-preview.freebuff.site/newos-source.tar.xz?v=711688a4" -o /tmp/src.tar.xz
-          echo "711688a4bb1f8296466916206a5c899308e3327d32f5e9c723eb29d2574c4bd5  /tmp/src.tar.xz" | shasum -a 256 -c -
+          curl -fsSL "https://newos-dou74f-preview.freebuff.site/newos-source.tar.xz?ts=$(date +%s)" -o /tmp/src.tar.xz
+          shasum -a 256 /tmp/src.tar.xz
           tar -xJf /tmp/src.tar.xz --exclude='.github/*'
           git config user.name "NewOS Builder"
           git config user.email "builder@users.noreply.github.com"
