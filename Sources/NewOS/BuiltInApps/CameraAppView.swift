@@ -141,7 +141,7 @@ struct CameraAppView: View {
                     Spacer()
 
                     Button {
-                        PhotoLibraryStore.save(image: lastShot ?? UIImage())
+                        PhotoLibraryStore.save(lastShot ?? UIImage())
                     } label: {
                         Image(systemName: "arrow.triangle.2.circlepath.camera")
                             .font(.system(size: 19))

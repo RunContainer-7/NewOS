@@ -167,7 +167,7 @@ struct CalendarAppView: View {
     private func eventRow(_ event: EKEvent) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Rectangle()
-                .fill(Color(uiColor: event.calendar.color))
+                .fill(Color(UIColor(cgColor: event.calendar.cgColor) ?? .systemRed))
                 .frame(width: 3)
                 .clipShape(Capsule())
 
