@@ -1,0 +1,45 @@
+name: NewOS
+
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+    ENABLE_BITCODE: NO
+
+targets:
+  NewOS:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Sources/NewOS
+    settings:
+      base:
+        PRODUCT_NAME: NewOS
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.NewOS
+        MARKETING_VERSION: "27.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: Support/Info-Xcode.plist
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        ONLY_ACTIVE_ARCH: NO
+
+schemes:
+  NewOS:
+    build:
+      targets:
+        NewOS: all
+    run:
+      config: Release
+    archive:
+      config: Release

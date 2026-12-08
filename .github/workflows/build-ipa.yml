@@ -1,0 +1,121 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Sources/**"
+      - "Support/Info-Xcode.plist"
+      - "project.yml"
+      - ".github/workflows/build-ipa.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build NewOS.ipa
+    runs-on: macos-14
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show tool versions
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Add sources from the NewOS archive
+        run: |
+          set -euo pipefail
+          if [ -d Sources/NewOS ]; then
+            echo "Sources are already in the repository."
+            exit 0
+          fi
+          SOURCE_URL="https://newos-dou74f-preview.freebuff.site/newos-source.tar.xz"
+          curl -fsSL "$SOURCE_URL" -o /tmp/newos-source.tar.xz
+          echo "19ac3e23d5690bee288e57a1a042128061430d811fe999d8fba877083ef3db46  /tmp/newos-source.tar.xz" | shasum -a 256 -c -
+          tar -xJf /tmp/newos-source.tar.xz --exclude='.github/*'
+          ls -R Sources | head -40
+          git config user.name "NewOS Builder"
+          git config user.email "builder@users.noreply.github.com"
+          git add Sources Support project.yml Package.swift xtool.yml
+          git commit -m "chore: add NewOS sources from the build archive"
+          git push
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Build for a device without signing
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project NewOS.xcodeproj \
+            -scheme NewOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build > /tmp/xcodebuild.log 2>&1 || {
+              echo "=== BUILD FAILED ==="
+              grep -E "error:" /tmp/xcodebuild.log | head -80 || true
+              echo "=== LAST LINES ==="
+              tail -40 /tmp/xcodebuild.log
+              exit 1
+            }
+          tail -5 /tmp/xcodebuild.log
+
+      - name: Package the IPA
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/NewOS.app"
+          test -d "$APP"
+          rm -rf Payload NewOS-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/NewOS.app
+          /usr/bin/zip -qry NewOS-unsigned.ipa Payload
+          rm -rf Payload
+          ls -lh NewOS-unsigned.ipa
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist"
+
+      - name: Upload the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: /tmp/xcodebuild.log
+          if-no-files-found: ignore
+
+      - name: Upload the IPA as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NewOS-unsigned-ipa
+          path: NewOS-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Publish the IPA on a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v27.0-unsigned
+          name: NewOS 27.0 - unsigned IPA
+          body: |
+            NewOS is an iOS 27 simulator for iOS 15.0 and later.
+
+            The IPA is unsigned. Sign it with AltStore, Sidekick, Sideloadly or your own certificate before you install it.
+          files: NewOS-unsigned.ipa
+          fail_on_unmatched_files: true
+          make_latest: true
