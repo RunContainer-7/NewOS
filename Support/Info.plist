@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>NewOS</string>
+	<key>CFBundleName</key>
+	<string>NewOS</string>
+	<key>CFBundleShortVersionString</key>
+	<string>27.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+
+	<!-- Full screen, edge to edge, no system status bar. -->
+	<key>UIStatusBarHidden</key>
+	<true/>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
+	<key>UIRequiresFullScreen</key>
+	<true/>
+	<key>UILaunchScreen</key>
+	<dict/>
+
+	<!-- Portrait only: the layout is built for a phone in portrait. -->
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+
+	<!-- The built-in browser must load regular web pages. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+
+	<!-- Schemes that NewOS can ask about before it launches a real app. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>youtube</string>
+		<string>x</string>
+		<string>twitter</string>
+		<string>spotify</string>
+		<string>discord</string>
+		<string>instagram</string>
+		<string>music</string>
+		<string>maps</string>
+	</array>
+</dict>
+</plist>
