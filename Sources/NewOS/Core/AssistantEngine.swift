@@ -76,18 +76,15 @@ enum AssistantEngine {
         }
 
         if input.contains("wifi") || input.contains("wi-fi") || input.contains("internet") {
-            let on = !(hasWord("off", in: input) || hasWord("disable", in: input))
-            return AssistantReply(text: on ? "Wi-Fi on." : "Wi-Fi off.", action: .setWiFi(on))
+            return AssistantReply(text: "Open Settings to change Wi-Fi.", action: nil)
         }
 
         if input.contains("bluetooth") {
-            let on = !(hasWord("off", in: input) || hasWord("disable", in: input))
-            return AssistantReply(text: on ? "Bluetooth on." : "Bluetooth off.", action: .setBluetooth(on))
+            return AssistantReply(text: "Open Settings to change Bluetooth.", action: nil)
         }
 
         if input.contains("airplane") || input.contains("flight mode") {
-            let on = !(hasWord("off", in: input) || hasWord("disable", in: input))
-            return AssistantReply(text: on ? "Airplane Mode on." : "Airplane Mode off.", action: .setAirplaneMode(on))
+            return AssistantReply(text: "Open Settings to change Airplane Mode.", action: nil)
         }
 
         if input.contains("brightness") || input.contains("dim") || input.contains("brighter") {
@@ -95,8 +92,7 @@ enum AssistantEngine {
         }
 
         if input.contains("volume") || input.contains("louder") || input.contains("quieter") || input.contains("mute") {
-            let value = input.contains("mute") ? 0.0 : volumeValue(from: input)
-            return AssistantReply(text: input.contains("mute") ? "Muted." : "Volume adjusted.", action: .setVolume(value))
+            return AssistantReply(text: "Use the volume buttons on the side of the phone.", action: nil)
         }
 
         if input.contains("control center") {
@@ -221,19 +217,6 @@ enum AssistantEngine {
         return 0.8
     }
 
-    private static func volumeValue(from input: String) -> Double {
-        if input.contains("max") || input.contains("full") || input.contains("up") || input.contains("louder") {
-            return 1.0
-        }
-        if input.contains("down") || input.contains("lower") || input.contains("quieter") || input.contains("min") {
-            return 0.2
-        }
-        if let percent = firstNumber(in: input) {
-            return min(1.0, Double(percent) / 100.0)
-        }
-        return 0.6
-    }
-
     // MARK: Text helpers
 
     static func clockText() -> String {
@@ -255,8 +238,8 @@ enum AssistantEngine {
         • Appearance: "turn on dark mode", "turn off dark mode"
         • Wallpaper: "change wallpaper", "wallpaper 2"
         • Glass: "more glass", "less glass"
-        • Radios: "wifi off", "bluetooth on", "airplane mode"
-        • Screen: "brightness 40", "volume up", "mute"
+        • Radios: open Settings for Wi-Fi, Bluetooth and Airplane Mode
+        • Screen: "brightness 40"; use the volume buttons for sound
         • Timers: "timer 5 minutes", "stop timer"
         • Music: "play music", "pause"
         • System: "neofetch", "battery", "time", "date"
