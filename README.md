@@ -1,16 +1,16 @@
 # NewOS
 
-An interactive iOS 27 simulator for older iPhones. It uses only iOS 15 APIs, so it runs
-on iOS 15.0 and later.
+An interactive iOS 27 simulator for older iPhones. It uses only iOS 15 APIs, so it
+runs on iOS 15.0 and later.
 
 ## Download
 
-- Docs and IPA: https://newos-dou74f.freebuff.site
-- Release with the IPA: https://github.com/RunContainer-7/NewOS/releases/tag/v27.0-unsigned
-- Build runs: https://github.com/RunContainer-7/NewOS/actions/workflows/build-ipa.yml
+- Docs and IPA: <https://newos-dou74f.freebuff.site>
+- Release with the IPA: <https://github.com/RunContainer-7/NewOS/releases/tag/v27.0-unsigned>
+- Build runs: <https://github.com/RunContainer-7/NewOS/actions/workflows/build-ipa.yml>
 
-The IPA is unsigned. Sign it with AltStore, Sidekick, Sideloadly or your own certificate
-before you install it.
+The IPA is unsigned. Sign it with AltStore, Sidekick, Sideloadly or your own
+certificate before you install it.
 
 ## Build
 
@@ -22,7 +22,6 @@ GitHub Actions builds the app on a `macos-15` runner:
 4. The IPA is uploaded as an artifact and attached to the `v27.0-unsigned` release.
 
 There is no signing step, because the repository has no Apple Developer certificate.
-Note: the `macos-14` label is not available to this account, so the job uses `macos-15`.
 
 ## Layout
 
@@ -36,17 +35,20 @@ Sources/NewOS/
   Core/                        OS state, assistant, system information
   Design/                      Liquid Glass, controls, wallpapers, theme
   Views/                       Lock screen, Home Screen, Control Center, Siri, root
-  BuiltInApps/                 Settings, Browser, Notes, Calculator, Terminal, Camera
+  BuiltInApps/                 Settings, Browser, Notes, Calculator, Terminal, Photos,
+                               Camera, Contacts, Calendar, Music, Shortcuts
 ```
 
 ## What is inside
 
-- Backported Liquid Glass: `UIVisualEffectView` blur, specular sheen, angled edge, spring
-  press physics, 0.5x to 1.5x intensity.
-- Lock screen with a depth clock, widgets, swipe-away notifications and swipe to unlock.
-- Home Screen with an expandable status island, glass app grid, dock and URL-scheme
-  launchers for real apps.
-- Control Center with toggles, sliders and a working screen dimmer.
+- Backported Liquid Glass: `UIVisualEffectView` blur, specular sheen, angled edge,
+  spring press physics, 0.5x to 1.5x intensity.
+- Lock screen with a large glass clock, glass widgets, frosted notifications and
+  a flashlight button that turns on the real LED.
+- Home Screen with a clear dock, search pill, live Dynamic Island and layered icons.
+- Control Center with glass modules, sliders and a working screen dimmer.
 - An offline assistant with an iridescent border and command handling.
-- Built-in apps: Settings, WKWebView browser, Notes (UserDefaults), Calculator, Terminal
-  with `neofetch`, and a simulated camera.
+- Real data: Photos (PhotoKit), Camera (AVCapture, saves to Photos), Contacts,
+  Calendar (EventKit) and Music (MediaPlayer). iOS shows its own permission alert.
+- Built-in apps: Settings, WKWebView browser, Notes (UserDefaults), Calculator,
+  Terminal with `neofetch`, Photos, Camera, Contacts, Calendar, Music and Shortcuts.
