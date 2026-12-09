@@ -30,6 +30,7 @@ targets:
         MARKETING_VERSION: "27.0"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: Support/Info-Xcode.plist
+        CODE_SIGN_ENTITLEMENTS: Support/NewOS.entitlements
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
         ONLY_ACTIVE_ARCH: NO

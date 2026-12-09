@@ -124,10 +124,18 @@ final class CalendarWidgetStore: ObservableObject {
     private let store = EKEventStore()
 
     func loadIfAuthorized() {
-        guard EKEventStore.authorizationStatus(for: .event) == .authorized else { return }
+        guard hasAccess else { return }
         let start = Date()
         guard let end = Calendar.current.date(byAdding: .day, value: 1, to: start) else { return }
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
         events = store.events(matching: predicate).sorted { $0.startDate < $1.startDate }
+    }
+
+    private var hasAccess: Bool {
+        let status = EKEventStore.authorizationStatus(for: .event)
+        if #available(iOS 17.0, *) {
+            return status == .fullAccess || status == .authorized
+        }
+        return status == .authorized
     }
 }
