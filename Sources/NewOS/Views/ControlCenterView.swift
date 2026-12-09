@@ -1,4 +1,6 @@
 import SwiftUI
+import MediaPlayer
+import UIKit
 
 /// Control Center in the iOS 26 style: glass modules over a blurred wallpaper,
 /// a round connectivity cluster, tall white sliders and compact toggles.
@@ -31,11 +33,10 @@ struct ControlCenterView: View {
                     }
                     .frame(width: 80)
 
-                    CCSlider(symbolName: "speaker.wave.2.fill",
-                             value: os.volume) { value in
-                        os.volume = value
-                    }
-                    .frame(width: 80)
+                    SystemVolumeSlider()
+                        .frame(width: 190, height: 80)
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 80, height: 190)
 
                     VStack(spacing: 10) {
                         CCToggle(symbolName: "moon.fill",
@@ -86,6 +87,11 @@ struct ControlCenterView: View {
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
+    private func openSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
+
     // MARK: - Background
 
     private var background: some View {
@@ -106,22 +112,24 @@ struct ControlCenterView: View {
                     CCConnectivityCircle(symbol: "airplane",
                                          isOn: os.airplaneMode,
                                          tint: Color(red: 1.00, green: 0.58, blue: 0.16)) {
-                        os.toggleAirplaneMode()
+                        openSettings()
                     }
                     CCConnectivityCircle(symbol: "antenna.radiowaves.left.and.right",
                                          isOn: !os.airplaneMode,
-                                         tint: Color(red: 0.20, green: 0.78, blue: 0.35)) {}
+                                         tint: Color(red: 0.20, green: 0.78, blue: 0.35)) {
+                        openSettings()
                     }
+                }
                 HStack(spacing: 8) {
                     CCConnectivityCircle(symbol: "wifi",
                                          isOn: os.wifiEnabled,
                                          tint: Color(red: 0.20, green: 0.52, blue: 1.00)) {
-                        os.toggleWiFi()
+                        openSettings()
                     }
                     CCConnectivityCircle(symbol: "bluetooth",
                                          isOn: os.bluetoothEnabled,
                                          tint: Color(red: 0.20, green: 0.52, blue: 1.00)) {
-                        os.toggleBluetooth()
+                        openSettings()
                     }
                 }
             }
@@ -319,6 +327,19 @@ private struct CCSlider: View {
             )
         }
     }
+}
+
+// MARK: - System volume
+
+private struct SystemVolumeSlider: UIViewRepresentable {
+    func makeUIView(context: Context) -> MPVolumeView {
+        let view = MPVolumeView()
+        view.showsRouteButton = false
+        view.tintColor = .white
+        return view
+    }
+
+    func updateUIView(_ uiView: MPVolumeView, context: Context) {}
 }
 
 // MARK: - Toggle
