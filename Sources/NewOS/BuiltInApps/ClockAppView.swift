@@ -1,10 +1,8 @@
 import SwiftUI
 import Combine
-import UserNotifications
-import AudioToolbox
 
 /// The Clock app: real world clocks, a working stopwatch and a countdown
-/// timer that also posts a local notification.
+/// timer that shares its state with the Dynamic Island and the assistant.
 struct ClockAppView: View {
     @EnvironmentObject private var os: NewOSState
 
@@ -276,25 +274,24 @@ private struct StopwatchView: View {
 // MARK: - Timer
 
 private struct TimerView: View {
+    @EnvironmentObject private var os: NewOSState
+
     @State private var minutes = 5
     @State private var seconds = 0
-    @State private var remaining: TimeInterval = 0
-    @State private var running = false
-    @State private var finished = false
-
-    private let ticker = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
     private var total: TimeInterval { Double(minutes * 60 + seconds) }
 
     private var display: TimeInterval {
-        if finished { return 0 }
-        if running || remaining > 0 { return remaining }
+        if os.timer.isRunning || os.timer.remaining > 0 {
+            return Double(os.timer.remaining)
+        }
         return total
     }
 
-    private var progress: Double {
-        guard total > 0 else { return 0 }
-        return min(1, max(0, 1 - remaining / total))
+    private var progress: Double { os.timer.progress }
+
+    private var finished: Bool {
+        os.timer.total > 0 && os.timer.remaining == 0 && !os.timer.isRunning
     }
 
     var body: some View {
@@ -326,24 +323,22 @@ private struct TimerView: View {
 
             Spacer()
 
-            if running || remaining > 0 {
+            if os.timer.isRunning || os.timer.remaining > 0 {
                 HStack(spacing: 90) {
                     Button {
-                        cancel()
+                        os.timer.stop()
                     } label: {
                         ClockCircleButton(title: "Cancel", color: Color.white.opacity(0.16))
                     }
 
                     Button {
-                        if running {
-                            running = false
-                            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["newos.timer"])
+                        if os.timer.isRunning {
+                            os.timer.pause()
                         } else {
-                            running = true
-                            scheduleNotification(after: remaining)
+                            os.timer.resume()
                         }
                     } label: {
-                        ClockCircleButton(title: running ? "Pause" : "Resume",
+                        ClockCircleButton(title: os.timer.isRunning ? "Pause" : "Resume",
                                           color: Color(red: 0.20, green: 0.72, blue: 0.36))
                     }
                 }
@@ -370,7 +365,8 @@ private struct TimerView: View {
                 .colorScheme(.dark)
 
                 Button {
-                    start()
+                    guard total > 0 else { return }
+                    os.timer.start(minutes: minutes, seconds: seconds)
                 } label: {
                     ClockCircleButton(title: "Start",
                                       color: Color(red: 0.20, green: 0.72, blue: 0.36))
@@ -383,8 +379,7 @@ private struct TimerView: View {
                     Button {
                         minutes = value
                         seconds = 0
-                        remaining = 0
-                        finished = false
+                        os.timer.stop()
                     } label: {
                         Text("\(value) min")
                             .font(.system(size: 12, weight: .medium))
@@ -399,48 +394,6 @@ private struct TimerView: View {
             .padding(.top, 16)
             .padding(.bottom, 20)
         }
-        .onReceive(ticker) { _ in
-            guard running else { return }
-            remaining -= 0.1
-            if remaining <= 0 { finish() }
-        }
-    }
-
-    private func start() {
-        guard total > 0 else { return }
-        remaining = total
-        running = true
-        finished = false
-
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
-        scheduleNotification(after: total)
-    }
-
-    private func scheduleNotification(after interval: TimeInterval) {
-        guard interval > 0 else { return }
-        let content = UNMutableNotificationContent()
-        content.title = "Timer"
-        content.body = "Your timer is done."
-        content.sound = .default
-
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
-        let request = UNNotificationRequest(identifier: "newos.timer", content: content, trigger: trigger)
-        UNUserNotificationCenter.current().add(request)
-    }
-
-    private func cancel() {
-        running = false
-        remaining = 0
-        finished = false
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["newos.timer"])
-    }
-
-    private func finish() {
-        running = false
-        remaining = 0
-        finished = true
-        AudioServicesPlaySystemSound(1005)
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["newos.timer"])
     }
 
     private func timeText(_ value: TimeInterval) -> String {

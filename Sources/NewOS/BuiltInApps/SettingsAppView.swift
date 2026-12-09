@@ -161,7 +161,9 @@ struct SettingsAppView: View {
                                title: "Glass intensity",
                                value: String(format: "%.2fx", os.glassIntensity),
                                chevron: false)
-                    Slider(value: $os.glassIntensity, in: 0.5...1.5)
+                    Slider(value: Binding(get: { os.glassIntensity },
+                                          set: { os.setGlassIntensity($0) }),
+                           in: 0.5...1.5)
                         .tint(Color(red: 0.62, green: 0.42, blue: 0.94))
                         .padding(.horizontal, 14)
                         .padding(.bottom, 10)
@@ -172,14 +174,16 @@ struct SettingsAppView: View {
                 toggleRow(icon: "moon.fill",
                           tint: Color(red: 0.30, green: 0.32, blue: 0.40),
                           title: "Dark glass",
-                          isOn: $os.isDarkMode)
+                          isOn: Binding(get: { os.isDarkMode },
+                                        set: { os.isDarkMode = $0 }))
 
                 divider
 
                 toggleRow(icon: "hand.tap.fill",
                           tint: Color(red: 0.94, green: 0.36, blue: 0.52),
                           title: "Haptic feedback",
-                          isOn: $os.hapticsEnabled)
+                          isOn: Binding(get: { os.hapticsEnabled },
+                                        set: { os.hapticsEnabled = $0 }))
 
                 divider
 

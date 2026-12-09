@@ -167,18 +167,6 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - Lock screen notifications
-
-struct OSNotification: Identifiable, Equatable {
-    let id = UUID()
-    var appName: String
-    var title: String
-    var message: String
-    var symbolName: String
-    var accent: Color
-    var minutesAgo: Int
-}
-
 // MARK: - Assistant actions
 
 /// A command that the offline assistant can ask NewOS to run.
@@ -204,279 +192,170 @@ enum AssistantAction: Equatable {
 
 // MARK: - OS state
 
-/// The single source of truth for the whole simulated operating system.
+/// The facade for the simulated OS. The work lives in focused stores:
+/// `SystemState`, `TimerState`, `NotificationState` and `DockState`.
 final class NewOSState: ObservableObject {
+    let system = SystemState()
+    let timer = TimerState()
+    let notificationState = NotificationState()
+    let dock = DockState()
 
-    // MARK: Core OS state
-
-    @Published var isLocked: Bool = true
-    @Published var isControlCenterOpen: Bool = false
-    @Published var isSiriActive: Bool = false
-    @Published var activeApp: NewOSAppID = .none
-    @Published var wallpaperIndex: Int = 0
-    @Published var brightness: Double = 0.82
-    @Published var volume: Double = 0.55
-    @Published var wifiEnabled: Bool = true
-    @Published var bluetoothEnabled: Bool = true
-    @Published var glassIntensity: Double = 1.0
-    @Published var dockApps: [NewOSAppID] = NewOSAppID.defaultDock
-
-    // MARK: Extra OS state
-
-    @Published var airplaneMode: Bool = false
-    @Published var isDarkMode: Bool = true
-    @Published var screenMirroring: Bool = false
-    @Published var isFlashlightOn: Bool = false
-    @Published var isIslandExpanded: Bool = false
-    @Published var clockWeightIndex: Int = 2
-    @Published var notifications: [OSNotification]
-    @Published var timerRemaining: Int = 0
-    @Published var timerIsRunning: Bool = false
-    @Published var assistantStatus: String = "Ask me anything, on device."
-    @Published var currentDate: Date = Date()
-    @Published var batteryLevel: Double = 0.78
-    @Published var unlockCount: Int = 0
-    @Published var hapticsEnabled: Bool = true
-
-    private var ticker: AnyCancellable?
-
-    // MARK: Init
+    private var cancellables: Set<AnyCancellable> = []
 
     init() {
-        self.notifications = [
-            OSNotification(appName: "Messages",
-                           title: "Sam",
-                           message: "The new glass build looks unreal on my old phone.",
-                           symbolName: "message.fill",
-                           accent: Color(red: 0.20, green: 0.85, blue: 0.40),
-                           minutesAgo: 2),
-            OSNotification(appName: "NewOS",
-                           title: "Welcome to iOS 27",
-                           message: "Running on legacy hardware. Swipe up to begin.",
-                           symbolName: "sparkles",
-                           accent: Color(red: 0.45, green: 0.65, blue: 1.00),
-                           minutesAgo: 9),
-            OSNotification(appName: "Weather",
-                           title: "Clear skies tonight",
-                           message: "18° and calm. A good night for a glass UI.",
-                           symbolName: "cloud.sun.fill",
-                           accent: Color(red: 1.00, green: 0.72, blue: 0.25),
-                           minutesAgo: 24)
-        ]
-        UIDevice.current.isBatteryMonitoringEnabled = true
+        timer.onFinish = { [weak self] in
+            guard let self = self else { return }
+            Haptics.notify(.success, enabled: self.system.hapticsEnabled)
+            self.notificationState.addTimerFinished()
+        }
 
-        ticker = Timer.publish(every: 1, on: .main, in: .common)
-            .autoconnect()
-            .sink { [weak self] date in
-                self?.tick(date)
+        Publishers.Merge4(system.objectWillChange,
+                          timer.objectWillChange,
+                          notificationState.objectWillChange,
+                          dock.objectWillChange)
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
             }
+            .store(in: &cancellables)
     }
 
-    // MARK: Derived values
+    // MARK: Forwarded state
 
-    var wallpaperStyle: WallpaperStyle {
-        let all = WallpaperStyle.all
-        guard !all.isEmpty else { return WallpaperStyle.defaultStyle }
-        return all[max(0, min(all.count - 1, wallpaperIndex))]
+    var isLocked: Bool {
+        get { system.isLocked }
+        set { system.isLocked = newValue }
     }
 
-    var hasOpenApp: Bool { activeApp != .none }
-
-    /// How dark the screen overlay is. 1.0 brightness means no overlay.
-    var dimmingOpacity: Double {
-        Double(max(0.0, min(1.0, 1.0 - brightness))) * 0.75
+    var isControlCenterOpen: Bool {
+        get { system.isControlCenterOpen }
+        set { system.isControlCenterOpen = newValue }
     }
 
-    var clockWeight: Font.Weight {
-        switch clockWeightIndex {
-        case 0: return .ultraLight
-        case 1: return .light
-        case 2: return .regular
-        case 3: return .semibold
-        case 4: return .heavy
-        default: return .regular
-        }
+    var isSiriActive: Bool {
+        get { system.isSiriActive }
+        set { system.isSiriActive = newValue }
     }
 
-    var clockWeightName: String {
-        switch clockWeightIndex {
-        case 0: return "Ultra Light"
-        case 1: return "Light"
-        case 2: return "Regular"
-        case 3: return "Semibold"
-        case 4: return "Heavy"
-        default: return "Regular"
-        }
+    var activeApp: NewOSAppID {
+        get { system.activeApp }
+        set { system.activeApp = newValue }
     }
 
-    var timerText: String {
-        let minutes = timerRemaining / 60
-        let seconds = timerRemaining % 60
-        return String(format: "%02d:%02d", minutes, seconds)
+    var wallpaperIndex: Int {
+        get { system.wallpaperIndex }
+        set { system.wallpaperIndex = newValue }
     }
 
-    // MARK: Lock and unlock
-
-    func unlock() {
-        guard isLocked else { return }
-        isLocked = false
-        unlockCount += 1
-        Haptics.impact(.medium, enabled: hapticsEnabled)
+    var brightness: Double {
+        get { system.brightness }
+        set { system.brightness = newValue }
     }
 
-    func lock() {
-        activeApp = .none
-        isControlCenterOpen = false
-        isSiriActive = false
-        isIslandExpanded = false
-        isLocked = true
-        Haptics.impact(.light, enabled: hapticsEnabled)
+    var volume: Double {
+        get { system.volume }
+        set { system.volume = newValue }
     }
 
-    // MARK: Apps
-
-    func open(_ app: NewOSAppID) {
-        guard app != .none else { return }
-        isLocked = false
-        isControlCenterOpen = false
-        isIslandExpanded = false
-        withAnimation(NewOSTheme.appOpen) {
-            activeApp = app
-        }
-        Haptics.impact(.light, enabled: hapticsEnabled)
+    var wifiEnabled: Bool {
+        get { system.wifiEnabled }
+        set { system.wifiEnabled = newValue }
     }
 
-    func goHome() {
-        withAnimation(NewOSTheme.appClose) {
-            activeApp = .none
-        }
-        Haptics.selection(enabled: hapticsEnabled)
+    var bluetoothEnabled: Bool {
+        get { system.bluetoothEnabled }
+        set { system.bluetoothEnabled = newValue }
     }
 
-    // MARK: Control Center
-
-    func setControlCenter(_ open: Bool) {
-        withAnimation(NewOSTheme.panel) {
-            isControlCenterOpen = open
-            if open { isIslandExpanded = false }
-        }
-        Haptics.impact(.light, enabled: hapticsEnabled)
+    var glassIntensity: Double {
+        get { system.glassIntensity }
+        set { system.glassIntensity = newValue }
     }
 
-    // MARK: Siri
-
-    func activateSiri() {
-        withAnimation(NewOSTheme.panel) {
-            isSiriActive = true
-            isControlCenterOpen = false
-            isIslandExpanded = false
-        }
-        assistantStatus = "Ready for a command."
-        Haptics.impact(.medium, enabled: hapticsEnabled)
+    var airplaneMode: Bool {
+        get { system.airplaneMode }
+        set { system.airplaneMode = newValue }
     }
 
-    func deactivateSiri() {
-        withAnimation(NewOSTheme.panel) {
-            isSiriActive = false
-        }
+    var isDarkMode: Bool {
+        get { system.isDarkMode }
+        set { system.isDarkMode = newValue }
     }
 
-    // MARK: Wallpaper and appearance
-
-    func nextWallpaper() {
-        setWallpaper((wallpaperIndex + 1) % WallpaperStyle.all.count)
+    var screenMirroring: Bool {
+        get { system.screenMirroring }
+        set { system.screenMirroring = newValue }
     }
 
-    func setWallpaper(_ index: Int) {
-        withAnimation(NewOSTheme.panel) {
-            wallpaperIndex = ((index % WallpaperStyle.all.count) + WallpaperStyle.all.count) % WallpaperStyle.all.count
-        }
+    var isFlashlightOn: Bool {
+        get { system.isFlashlightOn }
+        set { system.isFlashlightOn = newValue }
     }
 
-    func setGlassIntensity(_ value: Double) {
-        glassIntensity = max(0.5, min(1.5, value))
+    var isIslandExpanded: Bool {
+        get { system.isIslandExpanded }
+        set { system.isIslandExpanded = newValue }
     }
 
-    func cycleClockWeight() {
-        clockWeightIndex = (clockWeightIndex + 1) % 5
+    var clockWeightIndex: Int {
+        get { system.clockWeightIndex }
+        set { system.clockWeightIndex = newValue }
     }
 
-    func toggleDarkMode() {
-        withAnimation(NewOSTheme.panel) {
-            isDarkMode.toggle()
-        }
+    var assistantStatus: String {
+        get { system.assistantStatus }
+        set { system.assistantStatus = newValue }
     }
 
-    // MARK: Connectivity
-
-    func toggleWiFi() {
-        wifiEnabled.toggle()
-        Haptics.selection(enabled: hapticsEnabled)
+    var hapticsEnabled: Bool {
+        get { system.hapticsEnabled }
+        set { system.hapticsEnabled = newValue }
     }
 
-    func toggleBluetooth() {
-        bluetoothEnabled.toggle()
-        Haptics.selection(enabled: hapticsEnabled)
+    var dockApps: [NewOSAppID] {
+        get { dock.apps }
+        set { dock.apps = newValue }
     }
 
-    func toggleAirplaneMode() {
-        airplaneMode.toggle()
-        if airplaneMode {
-            wifiEnabled = false
-            bluetoothEnabled = false
-        } else {
-            wifiEnabled = true
-            bluetoothEnabled = true
-        }
-        Haptics.impact(.medium, enabled: hapticsEnabled)
-    }
+    var currentDate: Date { system.currentDate }
+    var batteryLevel: Double { system.batteryLevel }
+    var unlockCount: Int { system.unlockCount }
+    var notifications: [OSNotification] { notificationState.items }
+    var timerRemaining: Int { timer.remaining }
+    var timerIsRunning: Bool { timer.isRunning }
+    var timerText: String { timer.text }
 
-    func toggleScreenMirroring() {
-        screenMirroring.toggle()
-        Haptics.selection(enabled: hapticsEnabled)
-    }
+    var wallpaperStyle: WallpaperStyle { system.wallpaperStyle }
+    var hasOpenApp: Bool { system.hasOpenApp }
+    var dimmingOpacity: Double { system.dimmingOpacity }
+    var clockWeight: Font.Weight { system.clockWeight }
+    var clockWeightName: String { system.clockWeightName }
 
-    func toggleFlashlight() {
-        isFlashlightOn.toggle()
-        Haptics.impact(.light, enabled: hapticsEnabled)
-    }
+    // MARK: Forwarded actions
 
-    // MARK: Timer
+    func unlock() { system.unlock() }
+    func lock() { system.lock() }
+    func open(_ app: NewOSAppID) { system.open(app) }
+    func goHome() { system.goHome() }
+    func setControlCenter(_ open: Bool) { system.setControlCenter(open) }
+    func activateSiri() { system.activateSiri() }
+    func deactivateSiri() { system.deactivateSiri() }
+    func nextWallpaper() { system.nextWallpaper() }
+    func setWallpaper(_ index: Int) { system.setWallpaper(index) }
+    func setGlassIntensity(_ value: Double) { system.setGlassIntensity(value) }
+    func cycleClockWeight() { system.cycleClockWeight() }
+    func toggleDarkMode() { system.toggleDarkMode() }
+    func toggleWiFi() { system.toggleWiFi() }
+    func toggleBluetooth() { system.toggleBluetooth() }
+    func toggleAirplaneMode() { system.toggleAirplaneMode() }
+    func toggleScreenMirroring() { system.toggleScreenMirroring() }
+    func toggleFlashlight() { system.toggleFlashlight() }
+    func toggleIsland() { system.toggleIsland() }
 
-    func startTimer(minutes: Int) {
-        timerRemaining = max(1, minutes) * 60
-        timerIsRunning = true
-        Haptics.impact(.medium, enabled: hapticsEnabled)
-    }
+    func startTimer(minutes: Int) { timer.start(minutes: minutes) }
+    func stopTimer() { timer.stop() }
 
-    func stopTimer() {
-        timerIsRunning = false
-        timerRemaining = 0
-    }
-
-    // MARK: Notifications
-
-    func dismiss(_ notification: OSNotification) {
-        withAnimation(NewOSTheme.panel) {
-            notifications.removeAll { $0.id == notification.id }
-        }
-        Haptics.selection(enabled: hapticsEnabled)
-    }
-
-    func clearNotifications() {
-        withAnimation(NewOSTheme.panel) {
-            notifications.removeAll()
-        }
-    }
-
-    // MARK: Dynamic Island
-
-    func toggleIsland() {
-        withAnimation(NewOSTheme.springy) {
-            isIslandExpanded.toggle()
-        }
-        Haptics.selection(enabled: hapticsEnabled)
-    }
+    func dismiss(_ notification: OSNotification) { notificationState.dismiss(notification) }
+    func clearNotifications() { notificationState.clear() }
 
     // MARK: Assistant
 
@@ -535,35 +414,6 @@ final class NewOSState: ObservableObject {
         case .closeSiri:
             deactivateSiri()
             return "Goodbye."
-        }
-    }
-
-    // MARK: Internals
-
-    private func tick(_ date: Date) {
-        currentDate = date
-
-        let realBattery = UIDevice.current.batteryLevel
-        if realBattery >= 0 {
-            batteryLevel = Double(realBattery)
-        }
-
-        if timerIsRunning {
-            if timerRemaining > 0 {
-                timerRemaining -= 1
-            } else {
-                timerIsRunning = false
-                notifications.insert(
-                    OSNotification(appName: "Clock",
-                                   title: "Timer finished",
-                                   message: "Your NewOS timer is done.",
-                                   symbolName: "alarm.fill",
-                                   accent: Color(red: 1.00, green: 0.45, blue: 0.30),
-                                   minutesAgo: 0),
-                    at: 0
-                )
-                Haptics.notify(.success, enabled: hapticsEnabled)
-            }
         }
     }
 
