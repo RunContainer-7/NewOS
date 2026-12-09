@@ -113,12 +113,11 @@ enum AssistantEngine {
         }
 
         if input.contains("pause") || input.contains("resume") || input.contains("stop music") {
-            let play = input.contains("resume") || input.contains("play")
-            return AssistantReply(text: play ? "Playing your music." : "Paused.", action: .setMusicPlaying(play))
+            return AssistantReply(text: "Opening Music. Use the controls there.", action: .openApp(.music))
         }
 
         if input.contains("play music") || input.contains("play a song") || input.contains("play some music") {
-            return AssistantReply(text: "Playing a track from the NewOS library.", action: .setMusicPlaying(true))
+            return AssistantReply(text: "Opening Music.", action: .openApp(.music))
         }
 
         if input.contains("time") && !input.contains("timer") {

@@ -55,7 +55,7 @@ struct AppScaffold<Content: View>: View {
 
             if showsHomeButton {
                 Button(action: { os.goHome() }) {
-                    Image(systemName: "house.fill")
+                    Image(systemName: "chevron.down")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(.primary.opacity(0.75))
                         .frame(width: 30, height: 30)

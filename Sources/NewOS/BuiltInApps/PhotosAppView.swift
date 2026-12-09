@@ -1,4 +1,6 @@
 import SwiftUI
+import Combine
+import UIKit
 import Photos
 import UIKit
 
@@ -43,6 +45,9 @@ struct PhotosAppView: View {
         .environment(\.colorScheme, .dark)
         .overlay(alignment: .top) { header }
         .onAppear { library.requestIfNeeded() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            library.requestIfNeeded()
+        }
     }
 
     private var header: some View {

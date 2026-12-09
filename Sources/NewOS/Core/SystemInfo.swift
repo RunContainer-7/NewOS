@@ -9,11 +9,16 @@ enum SystemInfo {
     static let build = "27A351"
     static let codename = "Liquid Backport"
     static let aboutLine = "iOS 27.0 — Running on Legacy Hardware"
-    static let chip = "A-Sim 27 Neural"
-    static let memory = "6 GB"
-    static let storage = "128 GB"
     static let shellName = "newsh 3.2"
-    static let hostName = "legacy-iphone"
+
+    /// Real values from the phone that runs NewOS.
+    static var chip: String { DeviceInfo.machineName }
+    static var hostName: String { DeviceInfo.deviceName }
+    static var storage: String { DeviceInfo.storage.total }
+    static var memory: String {
+        let gb = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824
+        return String(format: "%.0f GB", gb)
+    }
 
     static var deviceModel: String {
         UIDevice.current.model
@@ -45,12 +50,12 @@ enum SystemInfo {
             "        ▄▄▄▄▄▄▄        \(hostName)@newos",
             "      ██  ██  ██       -----------------",
             "      ██  ██  ██       OS: \(osName) \(version) (build \(build))",
-            "        ▀▀▀▀▀▀▀        Kernel: Darwin-LG 27.0",
+            "        ▀▀▀▀▀▀▀        Kernel: Darwin (iOS \(realSystemVersion))",
             "      ██  ██  ██       Shell: \(shellName)",
             "      ██  ██  ██       WM: LiquidGlass",
-            "        ▀▀▀▀▀▀▀        Chip: \(chip)",
-            "                       Memory: 4096 MB / \(memory)",
-            "                       Disk: 62 GB / \(storage)",
+            "        ▀▀▀▀▀▀▀        Model: \(chip)",
+            "                       Memory: \(memory)",
+            "                       Disk: \(DeviceInfo.storage.used) / \(storage)",
             "                       Host: \(deviceModel) (iOS \(realSystemVersion))",
             "                       Display: \(screenSize)",
             "                       Uptime: \(uptime)",

@@ -44,7 +44,7 @@ struct HomeScreenView: View {
                 }
                 .padding(.top, 14)
 
-                Color.clear.frame(height: 22)
+                Color.clear.frame(height: 36)
             }
             .padding(.horizontal, 22)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -47,6 +47,9 @@ struct CameraAppView: View {
         }
         .environment(\.colorScheme, .dark)
         .onAppear { model.start() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            model.start()
+        }
         .onReceive(model.$captured) { image in
             guard let image = image else { return }
             lastShot = image
@@ -140,17 +143,13 @@ struct CameraAppView: View {
 
                     Spacer()
 
-                    Button {
-                        PhotoLibraryStore.save(lastShot ?? UIImage())
-                    } label: {
+                    Button(action: model.flip) {
                         Image(systemName: "arrow.triangle.2.circlepath.camera")
                             .font(.system(size: 19))
-                            .foregroundColor(.white.opacity(0.8))
+                            .foregroundColor(.white.opacity(0.85))
                             .frame(width: 48, height: 48)
                     }
                     .buttonStyle(IconButtonStyle())
-                    .opacity(0)
-                    .disabled(true)
                 }
                 .padding(.horizontal, 34)
             } else {
@@ -229,6 +228,22 @@ final class CameraModel: NSObject, ObservableObject, AVCapturePhotoCaptureDelega
         guard session.isRunning else { return }
         let settings = AVCapturePhotoSettings()
         output.capturePhoto(with: settings, delegate: self)
+    }
+
+    /// Switches between the back and front camera.
+    func flip() {
+        guard let currentInput = session.inputs.compactMap({ $0 as? AVCaptureDeviceInput }).first else { return }
+        let newPosition: AVCaptureDevice.Position = currentInput.device.position == .front ? .back : .front
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: newPosition),
+              let input = try? AVCaptureDeviceInput(device: device) else { return }
+        session.beginConfiguration()
+        session.removeInput(currentInput)
+        if session.canAddInput(input) {
+            session.addInput(input)
+        } else {
+            session.addInput(currentInput)
+        }
+        session.commitConfiguration()
     }
 
     func photoOutput(_ output: AVCapturePhotoOutput,

@@ -1,4 +1,6 @@
 import SwiftUI
+import Combine
+import UIKit
 import EventKit
 import UIKit
 
@@ -37,6 +39,9 @@ struct CalendarAppView: View {
                 }
             }
             .onAppear { store.requestIfNeeded() }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                store.requestIfNeeded()
+            }
         }
     }
 

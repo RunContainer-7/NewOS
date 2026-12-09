@@ -49,7 +49,7 @@ struct LockScreenView: View {
                 quickButtons
                     .padding(.horizontal, 32)
 
-                Color.clear.frame(height: 26)
+                Color.clear.frame(height: 40)
             }
             .padding(.horizontal, 18)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -112,26 +112,6 @@ struct LockScreenView: View {
 
     private var widgets: some View {
         HStack(spacing: 8) {
-            widgetChip {
-                HStack(spacing: 7) {
-                    Image(systemName: "cloud.sun.fill")
-                        .font(.system(size: 16))
-                        .foregroundStyle(
-                            LinearGradient(colors: [Color(red: 1.0, green: 0.84, blue: 0.35),
-                                                    Color(red: 0.99, green: 0.62, blue: 0.25)],
-                                           startPoint: .top, endPoint: .bottom)
-                        )
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("18°")
-                            .font(.system(size: 15, weight: .semibold))
-                        Text("Cupertino")
-                            .font(.system(size: 10))
-                            .foregroundColor(.white.opacity(0.6))
-                    }
-                    Spacer(minLength: 0)
-                }
-            }
-
             widgetChip {
                 HStack(spacing: 7) {
                     batteryRing
@@ -197,7 +177,7 @@ struct LockScreenView: View {
 
     private var notifications: some View {
         VStack(spacing: 8) {
-            ForEach(os.notifications.prefix(4)) { notification in
+            ForEach(os.notifications.prefix(3)) { notification in
                 LockNotificationCard(notification: notification) {
                     os.dismiss(notification)
                 }

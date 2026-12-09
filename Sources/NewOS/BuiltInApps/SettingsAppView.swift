@@ -1,285 +1,550 @@
 import SwiftUI
+import UIKit
+import Photos
+import AVFoundation
+import Contacts
+import EventKit
+import MediaPlayer
 
-/// Settings: wallpapers, glass intensity, glass mode, clock weight and
-/// the "About NewOS" information.
+/// Settings, built like the real iOS Settings app: a grouped list, a search
+/// field, a profile row, colored icons, and real device and permission data.
 struct SettingsAppView: View {
     @EnvironmentObject private var os: NewOSState
-    @Environment(\.glassDarkMode) private var darkMode
+
+    @State private var search = ""
+    @State private var showWallpapers = false
 
     private let clockWeights = ["Ultra Light", "Light", "Regular", "Semibold", "Heavy"]
 
+    private var cardColor: Color { Color(uiColor: .secondarySystemGroupedBackground) }
+    private var groupedColor: Color { Color(uiColor: .systemGroupedBackground) }
+
     var body: some View {
-        AppScaffold(title: "Settings", subtitle: "iOS 27.0 — Running on Legacy Hardware") {
+        ZStack {
+            groupedColor.ignoresSafeArea()
+
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 14) {
-                    wallpaperSection
-                    glassSection
-                    clockSection
-                    systemSection
-                    aboutSection
-                    footer
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Settings")
+                        .font(.system(size: 34, weight: .bold))
+                        .foregroundColor(.primary)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 62)
+
+                    searchField
+                        .padding(.horizontal, 16)
+                        .padding(.top, 10)
+
+                    if search.isEmpty {
+                        profileCard
+                            .padding(.top, 18)
+                        newOSSection
+                        privacySection
+                        aboutSection
+                        footer
+                    } else {
+                        resultsSection
+                    }
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 6)
+                .padding(.bottom, 40)
             }
         }
     }
 
-    // MARK: Wallpaper
+    // MARK: - Search
 
-    private var wallpaperSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "Wallpaper")
-
-            HStack(spacing: 10) {
-                ForEach(WallpaperStyle.all) { style in
-                    Button(action: { os.setWallpaper(style.id) }) {
-                        VStack(spacing: 6) {
-                            WallpaperThumbnail(style: style)
-                                .frame(height: 132)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                        .strokeBorder(Color.white.opacity(os.wallpaperIndex == style.id ? 0.95 : 0.22),
-                                                      lineWidth: os.wallpaperIndex == style.id ? 2.2 : 1)
-                                )
-                                .overlay(
-                                    VStack {
-                                        HStack {
-                                            Spacer()
-                                            if os.wallpaperIndex == style.id {
-                                                Image(systemName: "checkmark.circle.fill")
-                                                    .font(.system(size: 15))
-                                                    .foregroundColor(.white)
-                                                    .padding(6)
-                                            }
-                                        }
-                                        Spacer()
-                                    }
-                                )
-
-                            Text(style.name)
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundColor(NewOSTheme.secondary(darkMode))
-                                .lineLimit(1)
-                        }
-                    }
-                    .buttonStyle(IconButtonStyle())
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(.secondary)
+            TextField("Search", text: $search)
+                .font(.system(size: 16))
+                .textInputAutocapitalization(.never)
+                .disableAutocorrection(true)
+            if !search.isEmpty {
+                Button {
+                    search = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(Color(uiColor: .tertiaryLabel))
                 }
             }
-            .padding(14)
-            .liquidGlass(cornerRadius: 26, fillOpacity: 0.10, interactive: false)
         }
+        .padding(.horizontal, 10)
+        .frame(height: 36)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color(uiColor: .tertiarySystemFill))
+        )
     }
 
-    // MARK: Glass
+    // MARK: - Profile
 
-    private var glassSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "Liquid Glass")
+    private var profileCard: some View {
+        Button {
+            openSystemSettings()
+        } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [Color(red: 0.42, green: 0.52, blue: 0.98),
+                                         Color(red: 0.62, green: 0.36, blue: 0.94)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    Text(initials)
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundColor(.white)
+                }
+                .frame(width: 60, height: 60)
 
-            VStack(spacing: 16) {
-                GlassSlider(title: "Glass intensity",
-                            symbolName: "sparkles",
-                            value: $os.glassIntensity,
-                            range: 0.5...1.5,
-                            readout: String(format: "%.2fx", os.glassIntensity))
-
-                GlassDivider()
-
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Dark glass")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(NewOSTheme.primary(darkMode))
-                        Text(os.isDarkMode ? "Ultra thin dark material" : "Ultra thin light material")
-                            .font(.system(size: 10, weight: .regular))
-                            .foregroundColor(NewOSTheme.secondary(darkMode))
-                    }
-                    Spacer()
-                    Toggle("", isOn: $os.isDarkMode)
-                        .labelsHidden()
-                        .toggleStyle(SwitchToggleStyle())
-                        .tint(Color(red: 0.62, green: 0.52, blue: 1.0))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(DeviceInfo.deviceName)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundColor(.primary)
+                        .lineLimit(1)
+                    Text("Apple ID, iCloud, Media & Purchases")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
                 }
 
-                GlassDivider()
+                Spacer(minLength: 0)
 
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Haptic feedback")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(NewOSTheme.primary(darkMode))
-                        Text("Feel the glass respond")
-                            .font(.system(size: 10, weight: .regular))
-                            .foregroundColor(NewOSTheme.secondary(darkMode))
-                    }
-                    Spacer()
-                    Toggle("", isOn: $os.hapticsEnabled)
-                        .labelsHidden()
-                        .toggleStyle(SwitchToggleStyle())
-                        .tint(Color(red: 0.42, green: 0.72, blue: 1.0))
-                }
-
-                GlassDivider()
-
-                HStack(spacing: 10) {
-                    GlassTextButton(title: "Reset glass", symbolName: "arrow.counterclockwise") {
-                        os.setGlassIntensity(1.0)
-                    }
-                    GlassTextButton(title: "Next wallpaper", symbolName: "photo.on.rectangle") {
-                        os.nextWallpaper()
-                    }
-                    Spacer()
-                }
-            }
-            .padding(16)
-            .liquidGlass(cornerRadius: 26, fillOpacity: 0.10, interactive: false)
-        }
-    }
-
-    // MARK: Clock
-
-    private var clockSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "Lock Screen Clock")
-
-            VStack(spacing: 10) {
-                Text("22:41")
-                    .font(.system(size: 46, weight: os.clockWeight, design: .rounded))
-                    .foregroundColor(NewOSTheme.primary(darkMode))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(0..<clockWeights.count, id: \.self) { index in
-                            Button(action: {
-                                os.clockWeightIndex = index
-                                Haptics.selection(enabled: os.hapticsEnabled)
-                            }) {
-                                Text(clockWeights[index])
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundColor(os.clockWeightIndex == index ? .white : NewOSTheme.secondary(darkMode))
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .liquidGlass(cornerRadius: 14,
-                                                 tint: Color(red: 0.55, green: 0.65, blue: 1.0),
-                                                 tintOpacity: os.clockWeightIndex == index ? 0.55 : 0,
-                                                 interactive: false)
-                            }
-                            .buttonStyle(IconButtonStyle())
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
-            }
-            .padding(16)
-            .liquidGlass(cornerRadius: 26, fillOpacity: 0.10, interactive: false)
-        }
-    }
-
-    // MARK: System
-
-    private var systemSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "System")
-
-            VStack(spacing: 12) {
-                GlassPillToggle(symbolName: "wifi",
-                                title: "Wi-Fi",
-                                subtitle: os.wifiEnabled ? "NewOS Network" : "Off",
-                                isOn: os.wifiEnabled,
-                                activeColor: Color(red: 0.28, green: 0.60, blue: 1.0),
-                                action: { os.toggleWiFi() })
-
-                GlassPillToggle(symbolName: "dot.radiowaves.left.and.right",
-                                title: "Bluetooth",
-                                subtitle: os.bluetoothEnabled ? "Glass Buds" : "Off",
-                                isOn: os.bluetoothEnabled,
-                                activeColor: Color(red: 0.28, green: 0.60, blue: 1.0),
-                                action: { os.toggleBluetooth() })
-
-                HStack(spacing: 10) {
-                    GlassTextButton(title: "Lock NewOS", symbolName: "lock.fill") {
-                        os.lock()
-                    }
-                    GlassTextButton(title: "Open Siri", symbolName: "sparkles") {
-                        os.activateSiri()
-                    }
-                    Spacer()
-                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Color(uiColor: .tertiaryLabel))
             }
             .padding(14)
-            .liquidGlass(cornerRadius: 26, fillOpacity: 0.10, interactive: false)
+            .background(cardColor)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(.horizontal, 16)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var initials: String {
+        let name = DeviceInfo.deviceName.trimmingCharacters(in: .whitespaces)
+        return String(name.prefix(1)).uppercased()
+    }
+
+    // MARK: - NewOS
+
+    private var newOSSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionHeader("NewOS")
+
+            card {
+                rowButton(icon: "photo.on.rectangle",
+                          tint: Color(red: 0.20, green: 0.52, blue: 0.98),
+                          title: "Wallpaper",
+                          value: os.wallpaperStyle.name,
+                          chevron: true) {
+                    withAnimation(NewOSTheme.panel) { showWallpapers.toggle() }
+                }
+
+                if showWallpapers {
+                    wallpaperPicker
+                }
+
+                divider
+
+                VStack(spacing: 6) {
+                    rowContent(icon: "sparkles",
+                               tint: Color(red: 0.62, green: 0.42, blue: 0.94),
+                               title: "Glass intensity",
+                               value: String(format: "%.2fx", os.glassIntensity),
+                               chevron: false)
+                    Slider(value: $os.glassIntensity, in: 0.5...1.5)
+                        .tint(Color(red: 0.62, green: 0.42, blue: 0.94))
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 10)
+                }
+
+                divider
+
+                toggleRow(icon: "moon.fill",
+                          tint: Color(red: 0.30, green: 0.32, blue: 0.40),
+                          title: "Dark glass",
+                          isOn: $os.isDarkMode)
+
+                divider
+
+                toggleRow(icon: "hand.tap.fill",
+                          tint: Color(red: 0.94, green: 0.36, blue: 0.52),
+                          title: "Haptic feedback",
+                          isOn: $os.hapticsEnabled)
+
+                divider
+
+                clockWeightRow
+
+                divider
+
+                rowButton(icon: "arrow.counterclockwise",
+                          tint: Color(red: 0.55, green: 0.56, blue: 0.58),
+                          title: "Reset glass",
+                          value: nil,
+                          chevron: false) {
+                    os.setGlassIntensity(1.0)
+                }
+            }
         }
     }
 
-    // MARK: About
+    private var wallpaperPicker: some View {
+        HStack(spacing: 10) {
+            ForEach(WallpaperStyle.all) { style in
+                Button {
+                    os.setWallpaper(style.id)
+                } label: {
+                    WallpaperThumbnail(style: style)
+                        .frame(height: 92)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(Color.primary.opacity(os.wallpaperIndex == style.id ? 0.8 : 0.12),
+                                              lineWidth: os.wallpaperIndex == style.id ? 2 : 1)
+                        )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.bottom, 12)
+    }
+
+    private var clockWeightRow: some View {
+        Menu {
+            ForEach(0..<clockWeights.count, id: \.self) { index in
+                Button(clockWeights[index]) {
+                    os.clockWeightIndex = index
+                    Haptics.selection(enabled: os.hapticsEnabled)
+                }
+            }
+        } label: {
+            rowContent(icon: "clock.fill",
+                       tint: Color(red: 0.98, green: 0.58, blue: 0.20),
+                       title: "Clock weight",
+                       value: os.clockWeightName,
+                       chevron: true)
+        }
+    }
+
+    // MARK: - Privacy
+
+    private var privacySection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionHeader("Privacy & Access")
+
+            card {
+                ForEach(permissions) { row in
+                    rowButton(icon: row.symbol,
+                              tint: row.tint,
+                              title: row.title,
+                              value: row.state,
+                              chevron: true) {
+                        openSystemSettings()
+                    }
+                    if row.id != permissions.last?.id {
+                        divider
+                    }
+                }
+            }
+        }
+    }
+
+    private struct PermissionRow: Identifiable {
+        var id: String { title }
+        let symbol: String
+        let tint: Color
+        let title: String
+        let state: String
+    }
+
+    private var permissions: [PermissionRow] {
+        [
+            PermissionRow(symbol: "photo.on.rectangle",
+                          tint: Color(red: 0.98, green: 0.72, blue: 0.20),
+                          title: "Photos",
+                          state: photosState),
+            PermissionRow(symbol: "camera.fill",
+                          tint: Color(red: 0.60, green: 0.62, blue: 0.66),
+                          title: "Camera",
+                          state: stateText(for: AVCaptureDevice.authorizationStatus(for: .video))),
+            PermissionRow(symbol: "person.crop.circle.fill",
+                          tint: Color(red: 0.36, green: 0.54, blue: 0.96),
+                          title: "Contacts",
+                          state: contactsState),
+            PermissionRow(symbol: "calendar",
+                          tint: Color(red: 0.94, green: 0.32, blue: 0.32),
+                          title: "Calendar",
+                          state: calendarState),
+            PermissionRow(symbol: "music.note",
+                          tint: Color(red: 0.94, green: 0.24, blue: 0.42),
+                          title: "Media & Apple Music",
+                          state: stateText(for: MPMediaLibrary.authorizationStatus()))
+        ]
+    }
+
+    private var photosState: String {
+        let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        if status == .limited { return "Limited" }
+        return stateText(for: status)
+    }
+
+    private var contactsState: String {
+        if #available(iOS 18.0, *) {
+            if CNContactStore.authorizationStatus(for: .contacts) == .limited { return "Limited" }
+        }
+        return stateText(for: CNContactStore.authorizationStatus(for: .contacts))
+    }
+
+    private var calendarState: String {
+        let status = EKEventStore.authorizationStatus(for: .event)
+        if #available(iOS 17.0, *) {
+            if status == .writeOnly { return "Write Only" }
+            if status == .fullAccess { return "Allowed" }
+        }
+        if status == .authorized { return "Allowed" }
+        if status == .denied { return "Denied" }
+        if status == .restricted { return "Restricted" }
+        return "Not Asked"
+    }
+
+    private func stateText(for status: AVAuthorizationStatus) -> String {
+        switch status {
+        case .authorized: return "Allowed"
+        case .denied: return "Denied"
+        case .restricted: return "Restricted"
+        default: return "Not Asked"
+        }
+    }
+
+    private func stateText(for status: PHAuthorizationStatus) -> String {
+        switch status {
+        case .authorized: return "Allowed"
+        case .limited: return "Limited"
+        case .denied: return "Denied"
+        case .restricted: return "Restricted"
+        default: return "Not Asked"
+        }
+    }
+
+    private func stateText(for status: CNAuthorizationStatus) -> String {
+        switch status {
+        case .authorized: return "Allowed"
+        case .denied: return "Denied"
+        case .restricted: return "Restricted"
+        default: return "Not Asked"
+        }
+    }
+
+    private func stateText(for status: MPMediaLibraryAuthorizationStatus) -> String {
+        switch status {
+        case .authorized: return "Allowed"
+        case .denied: return "Denied"
+        case .restricted: return "Restricted"
+        default: return "Not Asked"
+        }
+    }
+
+    // MARK: - About
 
     private var aboutSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: "About")
+        VStack(alignment: .leading, spacing: 0) {
+            sectionHeader("About")
 
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(NewOSTheme.accentGradient)
-                        Image(systemName: "applelogo")
-                            .font(.system(size: 22, weight: .semibold))
-                            .foregroundColor(.white)
-                    }
-                    .frame(width: 50, height: 50)
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("NewOS \(SystemInfo.version)")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(NewOSTheme.primary(darkMode))
-                        Text(SystemInfo.aboutLine)
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(NewOSTheme.secondary(darkMode))
-                    }
-                    Spacer()
-                }
-
-                GlassDivider()
-
+            card {
                 infoRow("Version", "\(SystemInfo.version) (\(SystemInfo.build))")
-                infoRow("Codename", SystemInfo.codename)
-                infoRow("Chip", SystemInfo.chip)
-                infoRow("Memory", SystemInfo.memory)
-                infoRow("Host device", SystemInfo.deviceModel)
-                infoRow("Real iOS", SystemInfo.realSystemVersion)
-                infoRow("Display", SystemInfo.screenSize)
-                infoRow("Uptime", SystemInfo.uptime)
-                infoRow("Glass engine", "UIVisualEffectView + 4 layers")
+                divider
+                infoRow("Model", DeviceInfo.machineName)
+                divider
+                infoRow("iOS", DeviceInfo.systemName)
+                divider
+                infoRow("Storage", "\(DeviceInfo.storage.used) of \(DeviceInfo.storage.total)")
+                divider
+                infoRow("Battery", "\(DeviceInfo.batteryPercent)%" + (DeviceInfo.isCharging ? " · Charging" : ""))
+                divider
+                infoRow("Uptime", DeviceInfo.uptimeText)
+                divider
+                infoRow("Display", DeviceInfo.screenSize)
             }
-            .padding(16)
-            .liquidGlass(cornerRadius: 26, fillOpacity: 0.10, interactive: false)
-        }
-    }
-
-    private func infoRow(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(label)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundColor(NewOSTheme.secondary(darkMode))
-                .frame(width: 96, alignment: .leading)
-            Text(value)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(NewOSTheme.primary(darkMode))
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
         }
     }
 
     private var footer: some View {
-        Text("NewOS is a simulation. It uses only public iOS 15 APIs so it runs smoothly on older iPhones.")
-            .font(.system(size: 10, weight: .regular))
-            .foregroundColor(NewOSTheme.secondary(darkMode))
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 20)
-            .padding(.top, 4)
-            .padding(.bottom, 8)
+        VStack(spacing: 4) {
+            Text("NewOS \(SystemInfo.version) · A recreation of iOS 27")
+            Text("Not affiliated with Apple. Runs on iOS 15.0 and later.")
+        }
+        .font(.system(size: 11))
+        .foregroundColor(.secondary)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
+        .padding(.top, 24)
+    }
+
+    // MARK: - Search results
+
+    private var resultsSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionHeader("Results")
+
+            card {
+                if searchRows.isEmpty {
+                    Text("No Results")
+                        .font(.system(size: 15))
+                        .foregroundColor(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 14)
+                        .frame(height: 44)
+                } else {
+                    ForEach(0..<searchRows.count, id: \.self) { index in
+                        infoRow(searchRows[index].0, searchRows[index].1)
+                        if index < searchRows.count - 1 {
+                            divider
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var searchRows: [(String, String)] {
+        var rows: [(String, String)] = permissions.map { ($0.title, $0.state) }
+        rows.append(("Wallpaper", os.wallpaperStyle.name))
+        rows.append(("Glass intensity", String(format: "%.2fx", os.glassIntensity)))
+        rows.append(("Dark glass", os.isDarkMode ? "On" : "Off"))
+        rows.append(("Haptic feedback", os.hapticsEnabled ? "On" : "Off"))
+        rows.append(("Clock weight", os.clockWeightName))
+        rows.append(("Version", "\(SystemInfo.version) (\(SystemInfo.build))"))
+        rows.append(("Model", DeviceInfo.machineName))
+        rows.append(("iOS", DeviceInfo.systemName))
+        rows.append(("Storage", "\(DeviceInfo.storage.used) of \(DeviceInfo.storage.total)"))
+        rows.append(("Battery", "\(DeviceInfo.batteryPercent)%"))
+        return rows.filter { $0.0.localizedCaseInsensitiveContains(search) }
+    }
+
+    // MARK: - Building blocks
+
+    private func sectionHeader(_ text: String) -> some View {
+        Text(text.uppercased())
+            .font(.system(size: 13))
+            .foregroundColor(.secondary)
+            .padding(.horizontal, 16)
+            .padding(.top, 24)
+            .padding(.bottom, 7)
+    }
+
+    private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(spacing: 0) {
+            content()
+        }
+        .background(cardColor)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, 16)
+    }
+
+    private var divider: some View {
+        Divider().padding(.leading, 55)
+    }
+
+    private func rowContent(icon: String,
+                            tint: Color,
+                            title: String,
+                            value: String?,
+                            chevron: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(width: 29, height: 29)
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(tint)
+                )
+            Text(title)
+                .font(.system(size: 16))
+                .foregroundColor(.primary)
+            Spacer(minLength: 8)
+            if let value = value {
+                Text(value)
+                    .font(.system(size: 15))
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+            }
+            if chevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Color(uiColor: .tertiaryLabel))
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+
+    private func rowButton(icon: String,
+                           tint: Color,
+                           title: String,
+                           value: String?,
+                           chevron: Bool,
+                           action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            rowContent(icon: icon, tint: tint, title: title, value: value, chevron: chevron)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func toggleRow(icon: String,
+                           tint: Color,
+                           title: String,
+                           isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(width: 29, height: 29)
+                .background(
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(tint)
+                )
+            Text(title)
+                .font(.system(size: 16))
+                .foregroundColor(.primary)
+            Spacer()
+            Toggle("", isOn: isOn)
+                .labelsHidden()
+                .tint(.green)
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 44)
+    }
+
+    private func infoRow(_ title: String, _ value: String) -> some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .font(.system(size: 16))
+                .foregroundColor(.primary)
+            Spacer(minLength: 8)
+            Text(value)
+                .font(.system(size: 15))
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 44)
+    }
+
+    private func openSystemSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
     }
 }
 

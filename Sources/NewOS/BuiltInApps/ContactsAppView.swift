@@ -1,4 +1,6 @@
 import SwiftUI
+import Combine
+import UIKit
 import Contacts
 import UIKit
 
@@ -44,6 +46,9 @@ struct ContactsAppView: View {
                 }
             }
             .onAppear { store.requestIfNeeded() }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                store.requestIfNeeded()
+            }
         }
     }
 

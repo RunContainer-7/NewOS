@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import UIKit
 
 /// Now Playing, driven by the real system music player.
@@ -59,11 +60,14 @@ struct MusicAppView: View {
                     .font(.system(size: 10))
                     .foregroundColor(Color.white.opacity(0.4))
                     .padding(.top, 8)
-                    .padding(.bottom, 18)
+                    .padding(.bottom, 28)
             }
         }
         .environment(\.colorScheme, .dark)
         .onAppear {
+            music.requestAccess()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             music.requestAccess()
         }
     }

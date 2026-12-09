@@ -11,22 +11,25 @@ final class ContactsStore: ObservableObject {
 
     private let store = CNContactStore()
 
-    var isAuthorized: Bool { status == .authorized }
+    var isAuthorized: Bool {
+        if status == .authorized { return true }
+        if #available(iOS 18.0, *) { return status == .limited }
+        return false
+    }
+
     var isDenied: Bool { status == .denied || status == .restricted }
 
     func requestIfNeeded() {
-        switch status {
-        case .notDetermined:
-            store.requestAccess(for: .contacts) { [weak self] granted, _ in
-                DispatchQueue.main.async {
-                    self?.status = CNContactStore.authorizationStatus(for: .contacts)
-                    if granted { self?.load() }
-                }
-            }
-        case .authorized:
+        if isAuthorized {
             load()
-        default:
-            break
+            return
+        }
+        guard status == .notDetermined else { return }
+        store.requestAccess(for: .contacts) { [weak self] granted, _ in
+            DispatchQueue.main.async {
+                self?.status = CNContactStore.authorizationStatus(for: .contacts)
+                if granted { self?.load() }
+            }
         }
     }
 
