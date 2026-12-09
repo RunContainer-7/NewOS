@@ -95,6 +95,14 @@ struct RootView: View {
             FilesAppView()
         case .maps:
             MapsAppView()
+        case .weather:
+            WeatherAppView()
+        case .health:
+            HealthAppView()
+        case .compass:
+            CompassAppView()
+        case .stocks:
+            StocksAppView()
         case .none:
             HomeScreenView()
         }

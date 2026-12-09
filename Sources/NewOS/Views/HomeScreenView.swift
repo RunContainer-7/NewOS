@@ -6,10 +6,8 @@ import UIKit
 struct HomeScreenView: View {
     @EnvironmentObject private var os: NewOSState
 
-    @State private var editing = false
     @State private var showSearch = false
     @State private var searchText = ""
-    @State private var jiggle = false
 
     private var allApps: [NewOSAppID] {
         var seen = Set<String>()
@@ -28,11 +26,15 @@ struct HomeScreenView: View {
     var body: some View {
         GeometryReader { _ in
             VStack(spacing: 0) {
-                Color.clear.frame(height: 112)
+                Color.clear.frame(height: 96)
 
-                grid
-
-                Spacer(minLength: 20)
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 18) {
+                        HomeWidgetsRow()
+                        grid
+                    }
+                    .padding(.bottom, 18)
+                }
 
                 dock
 
@@ -56,30 +58,6 @@ struct HomeScreenView: View {
                     .zIndex(6)
             }
         }
-        .overlay(alignment: .topTrailing) {
-            if editing {
-                Button {
-                    withAnimation(NewOSTheme.springy) { editing = false }
-                } label: {
-                    Text("Done")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(Capsule().fill(Color.white.opacity(0.22)))
-                }
-                .padding(.top, 62)
-                .padding(.trailing, 20)
-                .transition(.opacity)
-            }
-        }
-        .onChange(of: editing) { newValue in
-            if newValue {
-                withAnimation(NewOSTheme.jiggle) { jiggle = true }
-            } else {
-                jiggle = false
-            }
-        }
     }
 
     // MARK: - Grid
@@ -97,7 +75,6 @@ struct HomeScreenView: View {
 
     private func iconCell(_ app: NewOSAppID) -> some View {
         Button {
-            guard !editing else { return }
             os.open(app)
         } label: {
             VStack(spacing: 5) {
@@ -109,16 +86,8 @@ struct HomeScreenView: View {
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)
-            .rotationEffect(.degrees(editing ? (jiggle ? 1.4 : -1.4) : 0))
-            .animation(editing ? NewOSTheme.jiggle : .default, value: jiggle)
         }
         .buttonStyle(IconButtonStyle())
-        .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.55).onEnded { _ in
-                withAnimation(NewOSTheme.springy) { editing = true }
-                Haptics.impact(.medium, enabled: os.hapticsEnabled)
-            }
-        )
     }
 
     // MARK: - Dock

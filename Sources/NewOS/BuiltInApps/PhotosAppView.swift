@@ -2,6 +2,8 @@ import SwiftUI
 import Combine
 import UIKit
 import Photos
+import AVKit
+import MapKit
 
 /// The real photo library from the phone, with the four iOS Photos tabs:
 /// Library, For You, Albums and Search.
@@ -12,8 +14,10 @@ struct PhotosAppView: View {
     @State private var tab: PhotosTab = .library
     @State private var selected: PHAsset?
     @State private var album: PhotoAlbum?
+    @State private var showPlaces = false
     @State private var query = ""
     @State private var filter: PhotoFilter = .all
+    @State private var libraryMode: LibraryMode = .all
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 3)
 
@@ -51,7 +55,7 @@ struct PhotosAppView: View {
         .environment(\.colorScheme, .dark)
         .overlay(alignment: .top) { header }
         .overlay(alignment: .bottom) {
-            if library.isAuthorized && album == nil && selected == nil {
+            if library.isAuthorized && album == nil && !showPlaces && selected == nil {
                 tabBar
             }
         }
@@ -65,9 +69,12 @@ struct PhotosAppView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            if album != nil {
+            if album != nil || showPlaces {
                 Button {
-                    withAnimation(NewOSTheme.panel) { album = nil }
+                    withAnimation(NewOSTheme.panel) {
+                        album = nil
+                        showPlaces = false
+                    }
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 14, weight: .semibold))
@@ -106,6 +113,7 @@ struct PhotosAppView: View {
     }
 
     private var headerTitle: String {
+        if showPlaces { return "Places" }
         if let album = album { return album.name }
         return tab.title
     }
@@ -114,7 +122,11 @@ struct PhotosAppView: View {
 
     @ViewBuilder
     private var content: some View {
-        if let album = album {
+        if showPlaces {
+            PhotoPlacesView(assets: library.assets) { asset in
+                withAnimation(NewOSTheme.panel) { selected = asset }
+            }
+        } else if let album = album {
             albumGrid(album)
         } else {
             switch tab {
@@ -130,11 +142,42 @@ struct PhotosAppView: View {
         }
     }
 
+    // MARK: - Library
+
     private var libraryGrid: some View {
-        ScrollView {
-            LazyVGrid(columns: columns, spacing: 2) {
-                ForEach(library.assets, id: \.localIdentifier) { asset in
-                    thumbnailButton(asset)
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 14) {
+                Picker("Library", selection: $libraryMode) {
+                    ForEach(LibraryMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+
+                if library.assets.isEmpty {
+                    emptyLibrary
+                } else {
+                    ForEach(librarySections) { section in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(section.title)
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundColor(.white)
+                                Spacer()
+                                Text("\(section.assets.count)")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(.white.opacity(0.4))
+                            }
+                            .padding(.horizontal, 16)
+
+                            LazyVGrid(columns: columns, spacing: 2) {
+                                ForEach(section.assets, id: \.localIdentifier) { asset in
+                                    thumbnailButton(asset)
+                                }
+                            }
+                        }
+                    }
                 }
             }
             .padding(.top, 100)
@@ -142,8 +185,78 @@ struct PhotosAppView: View {
         }
     }
 
+    private var emptyLibrary: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "photo.on.rectangle.angled")
+                .font(.system(size: 34))
+                .foregroundColor(.white.opacity(0.3))
+            Text("No Photos")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundColor(.white.opacity(0.6))
+            Text("Photos you take or save appear here.")
+                .font(.system(size: 13))
+                .foregroundColor(.white.opacity(0.35))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 60)
+    }
+
+    private var librarySections: [AssetSection] {
+        let calendar = Calendar.current
+
+        switch libraryMode {
+        case .all:
+            return [AssetSection(id: "all", title: "All Photos", assets: library.assets)]
+
+        case .years:
+            var groups: [Int: [PHAsset]] = [:]
+            for asset in library.assets {
+                guard let date = asset.creationDate else { continue }
+                groups[calendar.component(.year, from: date), default: []].append(asset)
+            }
+            return groups.keys.sorted(by: >).map { year in
+                AssetSection(id: "\(year)", title: String(year), assets: groups[year] ?? [])
+            }
+
+        case .months:
+            var groups: [(Date, [PHAsset])] = []
+            for asset in library.assets {
+                guard let date = asset.creationDate else { continue }
+                let comps = calendar.dateComponents([.year, .month], from: date)
+                let key = calendar.date(from: comps) ?? date
+                if let index = groups.firstIndex(where: { calendar.isDate($0.0, equalTo: key, toGranularity: .month) }) {
+                    groups[index].1.append(asset)
+                } else {
+                    groups.append((key, [asset]))
+                }
+            }
+            return groups.sorted { $0.0 > $1.0 }.map { group in
+                AssetSection(id: "\(group.0.timeIntervalSince1970)",
+                             title: group.0.formatted(.dateTime.month(.wide).year()),
+                             assets: group.1)
+            }
+
+        case .days:
+            var groups: [(Date, [PHAsset])] = []
+            for asset in library.assets {
+                guard let date = asset.creationDate else { continue }
+                let key = calendar.startOfDay(for: date)
+                if let index = groups.firstIndex(where: { $0.0 == key }) {
+                    groups[index].1.append(asset)
+                } else {
+                    groups.append((key, [asset]))
+                }
+            }
+            return groups.sorted { $0.0 > $1.0 }.map { group in
+                AssetSection(id: "\(group.0.timeIntervalSince1970)",
+                             title: group.0.formatted(date: .complete, time: .omitted),
+                             assets: group.1)
+            }
+        }
+    }
+
     private func albumGrid(_ album: PhotoAlbum) -> some View {
-        ScrollView {
+        ScrollView(showsIndicators: false) {
             LazyVGrid(columns: columns, spacing: 2) {
                 ForEach(album.assets, id: \.localIdentifier) { asset in
                     thumbnailButton(asset)
@@ -168,7 +281,7 @@ struct PhotosAppView: View {
     // MARK: - For You
 
     private var forYou: some View {
-        ScrollView {
+        ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 22) {
                 if let hero = library.assets.first {
                     Button {
@@ -303,13 +416,65 @@ struct PhotosAppView: View {
     // MARK: - Albums
 
     private var albums: some View {
-        ScrollView {
+        ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
-                albumSection("Media Types", albums: mediaAlbums)
+                placesRow
+                albumSection("Utilities", albums: mediaAlbums)
                 albumSection("Years", albums: yearAlbums)
             }
             .padding(.top, 100)
             .padding(.bottom, 110)
+        }
+    }
+
+    private var locatedAssets: [PHAsset] {
+        library.assets.filter { $0.location != nil }
+    }
+
+    private var placesRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Places")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundColor(.white)
+                .padding(.horizontal, 16)
+
+            Button {
+                withAnimation(NewOSTheme.panel) { showPlaces = true }
+            } label: {
+                HStack(spacing: 12) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(
+                                LinearGradient(colors: [Color(red: 0.36, green: 0.72, blue: 0.42),
+                                                        Color(red: 0.20, green: 0.52, blue: 0.86)],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                            )
+                            .frame(width: 56, height: 56)
+                        Image(systemName: "map.fill")
+                            .font(.system(size: 22))
+                            .foregroundColor(.white)
+                    }
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Places")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(.white)
+                        Text("\(locatedAssets.count) photos on a map")
+                            .font(.system(size: 12))
+                            .foregroundColor(.white.opacity(0.45))
+                    }
+
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.3))
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -405,7 +570,7 @@ struct PhotosAppView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(.white.opacity(0.5))
 
-                TextField("Search by date", text: $query)
+                TextField("Search photos, videos, dates", text: $query)
                     .font(.system(size: 16))
                     .foregroundColor(.white)
                     .textInputAutocapitalization(.never)
@@ -448,7 +613,15 @@ struct PhotosAppView: View {
             }
             .padding(.horizontal, 16)
 
-            ScrollView {
+            if query.isEmpty {
+                Text("Try “video”, “favorite”, “screenshot” or a year.")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.35))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+            }
+
+            ScrollView(showsIndicators: false) {
                 LazyVGrid(columns: columns, spacing: 2) {
                     ForEach(filteredAssets, id: \.localIdentifier) { asset in
                         thumbnailButton(asset)
@@ -475,14 +648,34 @@ struct PhotosAppView: View {
             assets = assets.filter { $0.isFavorite }
         }
 
-        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !text.isEmpty else { return assets }
 
         return assets.filter { asset in
-            guard let date = asset.creationDate else { return false }
-            return date.formatted(date: .long, time: .omitted).localizedCaseInsensitiveContains(text)
-                || date.formatted(date: .abbreviated, time: .omitted).localizedCaseInsensitiveContains(text)
+            if let date = asset.creationDate {
+                let long = date.formatted(date: .long, time: .omitted).lowercased()
+                let abbreviated = date.formatted(date: .abbreviated, time: .omitted).lowercased()
+                let year = String(Calendar.current.component(.year, from: date))
+                if long.contains(text) || abbreviated.contains(text) || year.contains(text) {
+                    return true
+                }
+            }
+            if asset.isFavorite && matches(text, "favorite") { return true }
+            if asset.mediaType == .video && matches(text, "video") { return true }
+            if asset.mediaType == .image && matches(text, "photo") { return true }
+            if asset.mediaSubtypes.contains(.photoScreenshot) && matches(text, "screenshot") { return true }
+            if asset.mediaSubtypes.contains(.photoLive) && matches(text, "live") { return true }
+            if asset.mediaSubtypes.contains(.photoPanorama) && matches(text, "panorama") { return true }
+            if asset.mediaSubtypes.contains(.photoHDR) && matches(text, "hdr") { return true }
+            if asset.mediaSubtypes.contains(.photoDepthEffect) && matches(text, "portrait") { return true }
+            if asset.mediaSubtypes.contains(.videoHighFrameRate) && matches(text, "slow") { return true }
+            if asset.mediaSubtypes.contains(.videoTimelapse) && matches(text, "timelapse") { return true }
+            return false
         }
+    }
+
+    private func matches(_ query: String, _ keyword: String) -> Bool {
+        query.contains(keyword) || keyword.contains(query)
     }
 
     // MARK: - Tab bar
@@ -494,6 +687,7 @@ struct PhotosAppView: View {
                     withAnimation(NewOSTheme.panel) {
                         tab = item
                         album = nil
+                        showPlaces = false
                     }
                 } label: {
                     VStack(spacing: 3) {
@@ -573,9 +767,33 @@ enum PhotoFilter: String, CaseIterable, Identifiable {
     }
 }
 
+enum LibraryMode: String, CaseIterable, Identifiable {
+    case years
+    case months
+    case days
+    case all
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .years: return "Years"
+        case .months: return "Months"
+        case .days: return "Days"
+        case .all: return "All Photos"
+        }
+    }
+}
+
 private struct PhotoAlbum: Identifiable {
     var id: String { name }
     let name: String
+    let assets: [PHAsset]
+}
+
+private struct AssetSection: Identifiable {
+    let id: String
+    let title: String
     let assets: [PHAsset]
 }
 
@@ -602,13 +820,18 @@ private struct PhotoThumbnail: View {
             }
 
             if asset.mediaType == .video {
-                Image(systemName: "video.fill")
-                    .font(.system(size: 11))
-                    .foregroundColor(.white)
-                    .padding(4)
-                    .background(Circle().fill(Color.black.opacity(0.4)))
-                    .padding(5)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                HStack(spacing: 3) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 8))
+                    Text(durationText)
+                        .font(.system(size: 9, weight: .semibold))
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(Color.black.opacity(0.45)))
+                .padding(5)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             }
 
             if asset.isFavorite {
@@ -628,6 +851,11 @@ private struct PhotoThumbnail: View {
             }
         }
     }
+
+    private var durationText: String {
+        let total = Int(asset.duration.rounded())
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
 }
 
 // MARK: - Viewer
@@ -638,6 +866,8 @@ private struct PhotoViewer: View {
     var onClose: () -> Void
 
     @State private var image: UIImage?
+    @State private var player: AVPlayer?
+    @State private var videoURL: URL?
     @State private var isFavorite: Bool
     @State private var showShare = false
     @State private var showInfo = false
@@ -653,7 +883,15 @@ private struct PhotoViewer: View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            if let image = image {
+            if asset.mediaType == .video {
+                if let player = player {
+                    VideoPlayer(player: player)
+                        .ignoresSafeArea()
+                        .onAppear { player.play() }
+                } else {
+                    ProgressView().tint(.white)
+                }
+            } else if let image = image {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
@@ -669,12 +907,19 @@ private struct PhotoViewer: View {
             }
         }
         .onAppear {
-            library.image(for: asset, target: CGSize(width: 1600, height: 1600)) { loaded in
-                image = loaded
+            if asset.mediaType == .video {
+                loadVideo()
+            } else {
+                library.image(for: asset, target: CGSize(width: 1600, height: 1600)) { loaded in
+                    image = loaded
+                }
             }
         }
+        .onDisappear { player?.pause() }
         .sheet(isPresented: $showShare) {
-            if let image = image {
+            if asset.mediaType == .video, let url = videoURL {
+                ActivityView(items: [url])
+            } else if let image = image {
                 ActivityView(items: [image])
             }
         }
@@ -722,11 +967,32 @@ private struct PhotoViewer: View {
                     .foregroundColor(.white.opacity(0.7))
             }
 
-            Text("\(asset.pixelWidth) × \(asset.pixelHeight)" + (asset.mediaType == .video ? " · Video" : ""))
+            Text(asset.mediaType == .video
+                 ? "\(durationText) · Video"
+                 : "\(asset.pixelWidth) × \(asset.pixelHeight)")
                 .font(.system(size: 11))
                 .foregroundColor(.white.opacity(0.45))
         }
         .padding(.bottom, 34)
+    }
+
+    private var durationText: String {
+        let total = Int(asset.duration.rounded())
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+
+    private func loadVideo() {
+        let options = PHVideoRequestOptions()
+        options.isNetworkAccessAllowed = true
+        options.deliveryMode = .automatic
+        PHImageManager.default().requestAVAsset(forVideo: asset, options: options) { avAsset, _, _ in
+            DispatchQueue.main.async {
+                if let urlAsset = avAsset as? AVURLAsset {
+                    videoURL = urlAsset.url
+                    player = AVPlayer(url: urlAsset.url)
+                }
+            }
+        }
     }
 
     private func toggleFavorite() {
@@ -744,6 +1010,78 @@ private struct PhotoViewer: View {
     }
 }
 
+// MARK: - Places
+
+private struct PhotoPlacesView: View {
+    let assets: [PHAsset]
+    var onSelect: (PHAsset) -> Void
+
+    @State private var region: MKCoordinateRegion
+
+    init(assets: [PHAsset], onSelect: @escaping (PHAsset) -> Void) {
+        let located = assets.filter { $0.location != nil }
+        self.assets = located
+        self.onSelect = onSelect
+        let first = located.first?.location?.coordinate
+            ?? CLLocationCoordinate2D(latitude: 37.3349, longitude: -122.0090)
+        _region = State(initialValue: MKCoordinateRegion(
+            center: first,
+            span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08)
+        ))
+    }
+
+    private var pins: [PhotoPin] {
+        assets.compactMap { asset in
+            guard let location = asset.location else { return nil }
+            return PhotoPin(asset: asset, coordinate: location.coordinate)
+        }
+    }
+
+    var body: some View {
+        Group {
+            if pins.isEmpty {
+                VStack(spacing: 10) {
+                    Image(systemName: "map")
+                        .font(.system(size: 34))
+                        .foregroundColor(.white.opacity(0.3))
+                    Text("No Places")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.6))
+                    Text("Photos with a location appear on this map.")
+                        .font(.system(size: 13))
+                        .foregroundColor(.white.opacity(0.35))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.top, 100)
+            } else {
+                Map(coordinateRegion: $region, annotationItems: pins) { pin in
+                    MapAnnotation(coordinate: pin.coordinate) {
+                        Button {
+                            onSelect(pin.asset)
+                        } label: {
+                            Image(systemName: "photo.fill")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundColor(.white)
+                                .frame(width: 30, height: 30)
+                                .background(Circle().fill(Color(red: 0.98, green: 0.55, blue: 0.25)))
+                                .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .ignoresSafeArea()
+                .padding(.top, 100)
+            }
+        }
+    }
+}
+
+private struct PhotoPin: Identifiable {
+    var id: String { asset.localIdentifier }
+    let asset: PHAsset
+    let coordinate: CLLocationCoordinate2D
+}
+
 // MARK: - Info sheet
 
 private struct PhotoInfoSheet: View {
@@ -757,6 +1095,9 @@ private struct PhotoInfoSheet: View {
                 row("Date", asset.creationDate?.formatted(date: .long, time: .shortened) ?? "Unknown")
                 row("Size", "\(asset.pixelWidth) × \(asset.pixelHeight)")
                 row("Type", typeText)
+                if asset.mediaType == .video {
+                    row("Duration", durationText)
+                }
                 if let location = asset.location {
                     row("Location", String(format: "%.4f, %.4f",
                                            location.coordinate.latitude,
@@ -780,6 +1121,11 @@ private struct PhotoInfoSheet: View {
         case .audio: return "Audio"
         default: return "Unknown"
         }
+    }
+
+    private var durationText: String {
+        let total = Int(asset.duration.rounded())
+        return String(format: "%d:%02d", total / 60, total % 60)
     }
 
     private func row(_ title: String, _ value: String) -> some View {

@@ -86,6 +86,12 @@
 	<string>NewOS records voice memos with the microphone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>NewOS shows your location on the map and finds places near you.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>NewOS shows your steps, walking distance and heart rate in its Health app.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>CFBundleIcons</key>
 	<dict>
 		<key>CFBundlePrimaryIcon</key>

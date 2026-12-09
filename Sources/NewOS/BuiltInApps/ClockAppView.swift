@@ -335,7 +335,13 @@ private struct TimerView: View {
                     }
 
                     Button {
-                        running.toggle()
+                        if running {
+                            running = false
+                            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["newos.timer"])
+                        } else {
+                            running = true
+                            scheduleNotification(after: remaining)
+                        }
                     } label: {
                         ClockCircleButton(title: running ? "Pause" : "Resume",
                                           color: Color(red: 0.20, green: 0.72, blue: 0.36))
@@ -407,13 +413,17 @@ private struct TimerView: View {
         finished = false
 
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        scheduleNotification(after: total)
+    }
 
+    private func scheduleNotification(after interval: TimeInterval) {
+        guard interval > 0 else { return }
         let content = UNMutableNotificationContent()
         content.title = "Timer"
         content.body = "Your timer is done."
         content.sound = .default
 
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: total, repeats: false)
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
         let request = UNNotificationRequest(identifier: "newos.timer", content: content, trigger: trigger)
         UNUserNotificationCenter.current().add(request)
     }

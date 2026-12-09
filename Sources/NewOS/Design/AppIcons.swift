@@ -63,6 +63,10 @@ struct NewOSAppIcon: View {
         case .voiceMemos: VoiceMemosIconArt()
         case .files: FilesIconArt()
         case .maps: MapsIconArt()
+        case .weather: WeatherIconArt()
+        case .health: HealthIconArt()
+        case .compass: CompassIconArt()
+        case .stocks: StocksIconArt()
         case .none: Color.clear
         }
     }
@@ -452,6 +456,111 @@ private struct FilesIconArt: View {
                 .fill(Color.white.opacity(0.28))
                 .frame(width: 52, height: 8)
                 .offset(y: -4)
+        }
+    }
+}
+
+// MARK: - Weather
+
+private struct WeatherIconArt: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.30, green: 0.66, blue: 1.00),
+                                    Color(red: 0.06, green: 0.26, blue: 0.72)],
+                           startPoint: .top, endPoint: .bottom)
+
+            Circle()
+                .fill(Color(red: 1.00, green: 0.82, blue: 0.30))
+                .frame(width: 44, height: 44)
+                .offset(x: -16, y: -18)
+
+            Image(systemName: "cloud.fill")
+                .font(.system(size: 52, weight: .regular))
+                .foregroundColor(.white)
+                .offset(x: 10, y: 14)
+                .shadow(color: Color.black.opacity(0.12), radius: 2, y: 2)
+        }
+    }
+}
+
+// MARK: - Health
+
+private struct HealthIconArt: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(white: 0.99), Color(red: 0.99, green: 0.88, blue: 0.92)],
+                           startPoint: .top, endPoint: .bottom)
+
+            Image(systemName: "heart.fill")
+                .font(.system(size: 54, weight: .regular))
+                .foregroundStyle(
+                    LinearGradient(colors: [Color(red: 1.00, green: 0.36, blue: 0.48),
+                                            Color(red: 0.92, green: 0.12, blue: 0.32)],
+                                   startPoint: .top, endPoint: .bottom)
+                )
+        }
+    }
+}
+
+// MARK: - Compass
+
+private struct CompassIconArt: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(white: 0.24), Color(white: 0.04)],
+                           startPoint: .top, endPoint: .bottom)
+
+            Circle()
+                .strokeBorder(Color.white.opacity(0.28), lineWidth: 2)
+                .frame(width: 70, height: 70)
+
+            ForEach(0..<8, id: \.self) { index in
+                Capsule()
+                    .fill(Color.white.opacity(index % 2 == 0 ? 0.75 : 0.35))
+                    .frame(width: 1.6, height: index % 2 == 0 ? 7 : 4)
+                    .offset(y: -30)
+                    .rotationEffect(.degrees(Double(index) * 45))
+            }
+
+            Capsule()
+                .fill(Color(red: 0.94, green: 0.22, blue: 0.20))
+                .frame(width: 6, height: 28)
+                .offset(y: -14)
+                .rotationEffect(.degrees(28))
+
+            Capsule()
+                .fill(Color.white)
+                .frame(width: 6, height: 28)
+                .offset(y: 14)
+                .rotationEffect(.degrees(28))
+
+            Circle().fill(Color.white).frame(width: 8, height: 8)
+        }
+    }
+}
+
+// MARK: - Stocks
+
+private struct StocksIconArt: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(white: 0.14), Color.black],
+                           startPoint: .top, endPoint: .bottom)
+
+            Path { path in
+                path.move(to: CGPoint(x: 14, y: 72))
+                path.addLine(to: CGPoint(x: 34, y: 52))
+                path.addLine(to: CGPoint(x: 50, y: 60))
+                path.addLine(to: CGPoint(x: 70, y: 32))
+                path.addLine(to: CGPoint(x: 88, y: 40))
+            }
+            .stroke(Color(red: 0.30, green: 0.90, blue: 0.55),
+                    style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+
+            Circle()
+                .fill(Color(red: 0.30, green: 0.90, blue: 0.55))
+                .frame(width: 8, height: 8)
+                .offset(x: 38, y: -10)
         }
     }
 }

@@ -6,6 +6,7 @@ import Contacts
 import EventKit
 import MediaPlayer
 import CoreLocation
+import HealthKit
 
 /// Settings, built like the real iOS Settings app: a grouped list, a search
 /// field, a profile row, colored icons, and real device and permission data.
@@ -299,7 +300,11 @@ struct SettingsAppView: View {
             PermissionRow(symbol: "location.fill",
                           tint: Color(red: 0.20, green: 0.62, blue: 0.96),
                           title: "Location",
-                          state: locationState)
+                          state: locationState),
+            PermissionRow(symbol: "heart.fill",
+                          tint: Color(red: 0.98, green: 0.24, blue: 0.42),
+                          title: "Health",
+                          state: HKHealthStore.isHealthDataAvailable() ? "Steps & Heart" : "Unavailable")
         ]
     }
 

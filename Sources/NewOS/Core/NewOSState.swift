@@ -23,11 +23,16 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
     case voiceMemos
     case files
     case maps
+    case weather
+    case health
+    case compass
+    case stocks
 
     var id: String { rawValue }
 
     /// Apps shown in the Home Screen grid, in this order.
-    static let library: [NewOSAppID] = [.clock, .calendar, .reminders, .notes,
+    static let library: [NewOSAppID] = [.weather, .clock, .calendar, .reminders,
+                                        .health, .compass, .stocks, .notes,
                                         .calculator, .maps, .files, .voiceMemos,
                                         .contacts, .shortcuts, .terminal, .settings]
 
@@ -53,6 +58,10 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
         case .voiceMemos: return "Voice Memos"
         case .files: return "Files"
         case .maps: return "Maps"
+        case .weather: return "Weather"
+        case .health: return "Health"
+        case .compass: return "Compass"
+        case .stocks: return "Stocks"
         }
     }
 
@@ -76,6 +85,10 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
         case .voiceMemos: return "waveform"
         case .files: return "folder.fill"
         case .maps: return "map.fill"
+        case .weather: return "cloud.sun.fill"
+        case .health: return "heart.fill"
+        case .compass: return "location.north.line.fill"
+        case .stocks: return "chart.line.uptrend.xyaxis"
         }
     }
 
@@ -116,6 +129,14 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
             return [Color(white: 0.98), Color(white: 0.92)]
         case .maps:
             return [Color(red: 0.36, green: 0.72, blue: 0.42), Color(red: 0.20, green: 0.52, blue: 0.86)]
+        case .weather:
+            return [Color(red: 0.24, green: 0.60, blue: 0.98), Color(red: 0.06, green: 0.26, blue: 0.72)]
+        case .health:
+            return [Color(white: 0.99), Color(red: 0.98, green: 0.86, blue: 0.90)]
+        case .compass:
+            return [Color(white: 0.22), Color(white: 0.04)]
+        case .stocks:
+            return [Color(white: 0.12), Color.black]
         }
     }
 
@@ -137,6 +158,10 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
         case .voiceMemos: return Color(red: 0.96, green: 0.24, blue: 0.32)
         case .files: return Color(red: 0.20, green: 0.52, blue: 0.98)
         case .maps: return Color(red: 0.30, green: 0.72, blue: 0.42)
+        case .weather: return Color(red: 1.00, green: 0.72, blue: 0.25)
+        case .health: return Color(red: 0.98, green: 0.24, blue: 0.42)
+        case .compass: return Color(red: 0.92, green: 0.26, blue: 0.24)
+        case .stocks: return Color(red: 0.30, green: 0.85, blue: 0.52)
         case .none: return .white
         }
     }
@@ -152,24 +177,6 @@ struct OSNotification: Identifiable, Equatable {
     var symbolName: String
     var accent: Color
     var minutesAgo: Int
-}
-
-// MARK: - Music
-
-struct Track: Identifiable, Equatable {
-    let id: Int
-    var title: String
-    var artist: String
-    var album: String
-    /// Length in seconds.
-    var duration: Double
-}
-
-struct NowPlayingItem: Equatable {
-    var track: Track
-    var isPlaying: Bool
-    /// 0.0 ... 1.0
-    var progress: Double
 }
 
 // MARK: - Assistant actions
@@ -192,7 +199,6 @@ enum AssistantAction: Equatable {
     case setControlCenter(Bool)
     case startTimer(Int)
     case stopTimer
-    case setMusicPlaying(Bool)
     case closeSiri
 }
 
@@ -224,7 +230,6 @@ final class NewOSState: ObservableObject {
     @Published var isIslandExpanded: Bool = false
     @Published var clockWeightIndex: Int = 2
     @Published var notifications: [OSNotification]
-    @Published var nowPlaying: NowPlayingItem
     @Published var timerRemaining: Int = 0
     @Published var timerIsRunning: Bool = false
     @Published var assistantStatus: String = "Ask me anything, on device."
@@ -233,21 +238,11 @@ final class NewOSState: ObservableObject {
     @Published var unlockCount: Int = 0
     @Published var hapticsEnabled: Bool = true
 
-    /// Tracks of the simulated music app.
-    let tracks: [Track]
-
     private var ticker: AnyCancellable?
 
     // MARK: Init
 
     init() {
-        let trackList: [Track] = [
-            Track(id: 0, title: "Liquid Dreams", artist: "Neon Fields", album: "Backported", duration: 214),
-            Track(id: 1, title: "Glass Horizon", artist: "Aurora Lines", album: "Night Shift", duration: 187),
-            Track(id: 2, title: "Legacy Hardware", artist: "The Legacy", album: "iOS 27", duration: 243)
-        ]
-        self.tracks = trackList
-
         self.notifications = [
             OSNotification(appName: "Messages",
                            title: "Sam",
@@ -268,7 +263,6 @@ final class NewOSState: ObservableObject {
                            accent: Color(red: 1.00, green: 0.72, blue: 0.25),
                            minutesAgo: 24)
         ]
-        self.nowPlaying = NowPlayingItem(track: trackList[0], isPlaying: false, progress: 0.18)
         UIDevice.current.isBatteryMonitoringEnabled = true
 
         ticker = Timer.publish(every: 1, on: .main, in: .common)
@@ -319,18 +313,6 @@ final class NewOSState: ObservableObject {
         let minutes = timerRemaining / 60
         let seconds = timerRemaining % 60
         return String(format: "%02d:%02d", minutes, seconds)
-    }
-
-    var nowPlayingTimeText: String {
-        let elapsed = nowPlaying.progress * nowPlaying.track.duration
-        return Self.timeText(seconds: elapsed)
-    }
-
-    var statusSummary: String {
-        if isSiriActive { return "NewOS Intelligence" }
-        if timerIsRunning { return timerText }
-        if nowPlaying.isPlaying { return nowPlaying.track.title }
-        return "iOS 27"
     }
 
     // MARK: Lock and unlock
@@ -406,11 +388,9 @@ final class NewOSState: ObservableObject {
     }
 
     func setWallpaper(_ index: Int) {
-        wallpapersAreChanging = true
         withAnimation(NewOSTheme.panel) {
             wallpaperIndex = ((index % WallpaperStyle.all.count) + WallpaperStyle.all.count) % WallpaperStyle.all.count
         }
-        wallpapersAreChanging = false
     }
 
     func setGlassIntensity(_ value: Double) {
@@ -461,27 +441,6 @@ final class NewOSState: ObservableObject {
         Haptics.impact(.light, enabled: hapticsEnabled)
     }
 
-    // MARK: Music
-
-    func togglePlayback() {
-        nowPlaying.isPlaying.toggle()
-        Haptics.impact(.light, enabled: hapticsEnabled)
-    }
-
-    func nextTrack() {
-        let nextIndex = (nowPlaying.track.id + 1) % tracks.count
-        nowPlaying = NowPlayingItem(track: tracks[nextIndex], isPlaying: nowPlaying.isPlaying, progress: 0)
-    }
-
-    func previousTrack() {
-        if nowPlaying.progress > 0.05 {
-            nowPlaying.progress = 0
-            return
-        }
-        let prevIndex = (nowPlaying.track.id - 1 + tracks.count) % tracks.count
-        nowPlaying = NowPlayingItem(track: tracks[prevIndex], isPlaying: nowPlaying.isPlaying, progress: 0)
-    }
-
     // MARK: Timer
 
     func startTimer(minutes: Int) {
@@ -517,21 +476,6 @@ final class NewOSState: ObservableObject {
             isIslandExpanded.toggle()
         }
         Haptics.selection(enabled: hapticsEnabled)
-    }
-
-    // MARK: Home Screen editing
-
-    func removeFromDock(_ app: NewOSAppID) {
-        withAnimation(NewOSTheme.springy) {
-            dockApps.removeAll { $0 == app }
-        }
-    }
-
-    func addToDock(_ app: NewOSAppID) {
-        guard app != .none, !dockApps.contains(app) else { return }
-        withAnimation(NewOSTheme.springy) {
-            dockApps.append(app)
-        }
     }
 
     // MARK: Assistant
@@ -588,11 +532,6 @@ final class NewOSState: ObservableObject {
         case .stopTimer:
             stopTimer()
             return "Timer stopped."
-        case .setMusicPlaying(let playing):
-            if nowPlaying.isPlaying != playing {
-                togglePlayback()
-            }
-            return playing ? "Playing \(nowPlaying.track.title)." : "Paused."
         case .closeSiri:
             deactivateSiri()
             return "Goodbye."
@@ -601,25 +540,12 @@ final class NewOSState: ObservableObject {
 
     // MARK: Internals
 
-    private var wallpapersAreChanging = false
-
     private func tick(_ date: Date) {
         currentDate = date
 
         let realBattery = UIDevice.current.batteryLevel
         if realBattery >= 0 {
             batteryLevel = Double(realBattery)
-        }
-
-        if nowPlaying.isPlaying {
-            let step = 1.0 / max(nowPlaying.track.duration, 1)
-            let next = nowPlaying.progress + step
-            if next >= 1 {
-                let nextIndex = (nowPlaying.track.id + 1) % tracks.count
-                nowPlaying = NowPlayingItem(track: tracks[nextIndex], isPlaying: true, progress: 0)
-            } else {
-                nowPlaying.progress = next
-            }
         }
 
         if timerIsRunning {
