@@ -41,10 +41,9 @@ final class PhotoLibraryStore: ObservableObject {
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         let result = PHAsset.fetchAssets(with: options)
         var items: [PHAsset] = []
-        items.reserveCapacity(min(result.count, 500))
-        result.enumerateObjects { asset, _, stop in
+        items.reserveCapacity(result.count)
+        result.enumerateObjects { asset, _, _ in
             items.append(asset)
-            if items.count >= 500 { stop.pointee = true }
         }
         assets = items
     }

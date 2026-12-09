@@ -10,7 +10,8 @@ runs on iOS 15.0 and later.
 - Build runs: <https://github.com/RunContainer-7/NewOS/actions/workflows/build-ipa.yml>
 
 The IPA is unsigned. Sign it with AltStore, Sidekick, Sideloadly or your own
-certificate before you install it.
+certificate before you install it. HealthKit needs a signing profile with the
+HealthKit entitlement; without it, the Health app shows a clear message.
 
 ## Build
 
@@ -30,13 +31,16 @@ Package.swift                  SwiftPM package, iOS 15 deployment target
 xtool.yml, Support/Info.plist  xtool build (unsigned device build)
 project.yml                    XcodeGen project for GitHub Actions
 Support/Info-Xcode.plist       Info.plist used by the Xcode build
+Support/NewOS.entitlements     HealthKit entitlement for a signed install
 Sources/NewOS/
   NewOSApp.swift               Entry point, hidden status bar
   Core/                        OS state, assistant, system information
   Design/                      Liquid Glass, controls, wallpapers, theme
   Views/                       Lock screen, Home Screen, Control Center, Siri, root
   BuiltInApps/                 Settings, Browser, Notes, Calculator, Terminal, Photos,
-                               Camera, Contacts, Calendar, Music, Shortcuts
+                               Camera, Contacts, Calendar, Music, Shortcuts, Clock,
+                               Reminders, Voice Memos, Files, Maps, Weather, Health,
+                               Compass, Stocks
 ```
 
 ## What is inside
@@ -47,8 +51,15 @@ Sources/NewOS/
   a flashlight button that turns on the real LED.
 - Home Screen with a clear dock, search pill, live Dynamic Island and layered icons.
 - Control Center with glass modules, sliders and a working screen dimmer.
-- An offline assistant with an iridescent border and command handling.
+- An offline assistant with an iridescent border and command handling. It reports
+  the real battery level and opens every built-in app.
 - Real data: Photos (PhotoKit), Camera (AVCapture, saves to Photos), Contacts,
-  Calendar (EventKit) and Music (MediaPlayer). iOS shows its own permission alert.
+  Calendar and Reminders (EventKit), Voice Memos (AVAudioRecorder), Maps (MapKit),
+  Weather (Open-Meteo), Health (HealthKit), Stocks (Stooq) and Music (MediaPlayer).
+  iOS shows its own permission alert.
+- Photos has Library, For You, Albums and Search tabs, with Years/Months/Days/All
+  Photos, video playback, a Places map and a working favorite/share/info viewer.
+- Home Screen has two live widgets: local weather and today's calendar.
 - Built-in apps: Settings, WKWebView browser, Notes (UserDefaults), Calculator,
-  Terminal with `neofetch`, Photos, Camera, Contacts, Calendar, Music and Shortcuts.
+  Terminal with `neofetch`, Photos, Camera, Contacts, Calendar, Music, Shortcuts,
+  Clock, Reminders, Voice Memos, Files, Maps, Weather, Health, Compass and Stocks.

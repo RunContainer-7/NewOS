@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// The iOS 26/27 Home Screen: an even four-column icon grid, a clear dock and
-/// the search pill. Widgets, folders and App Library are not part of NewOS.
+/// the search pill. Folders and App Library are not part of NewOS.
 struct HomeScreenView: View {
     @EnvironmentObject private var os: NewOSState
 

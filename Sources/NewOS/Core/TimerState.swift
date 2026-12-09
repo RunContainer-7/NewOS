@@ -14,6 +14,7 @@ final class TimerState: ObservableObject {
     var onFinish: (() -> Void)?
 
     private var ticker: AnyCancellable?
+    private var deadline: Date?
 
     init() {
         ticker = Timer.publish(every: 1, on: .main, in: .common)
@@ -36,6 +37,7 @@ final class TimerState: ObservableObject {
         let value = max(1, minutes * 60 + seconds)
         total = value
         remaining = value
+        deadline = Date().addingTimeInterval(TimeInterval(value))
         isRunning = true
         scheduleNotification(after: TimeInterval(value))
         Haptics.impact(.medium, enabled: true)
@@ -43,33 +45,39 @@ final class TimerState: ObservableObject {
 
     func pause() {
         guard isRunning else { return }
+        if let deadline = deadline {
+            remaining = max(0, Int(deadline.timeIntervalSinceNow.rounded()))
+        }
         isRunning = false
+        deadline = nil
         cancelNotification()
     }
 
     func resume() {
         guard !isRunning, remaining > 0 else { return }
+        deadline = Date().addingTimeInterval(TimeInterval(remaining))
         isRunning = true
         scheduleNotification(after: TimeInterval(remaining))
     }
 
     func stop() {
         isRunning = false
+        deadline = nil
         remaining = 0
         total = 0
         cancelNotification()
     }
 
     private func tick() {
-        guard isRunning else { return }
-        if remaining > 0 {
-            remaining -= 1
-            if remaining == 0 {
-                isRunning = false
-                cancelNotification()
-                AudioServicesPlaySystemSound(1005)
-                onFinish?()
-            }
+        guard isRunning, let deadline = deadline else { return }
+        let value = max(0, Int(deadline.timeIntervalSinceNow.rounded()))
+        remaining = value
+        if value == 0 {
+            isRunning = false
+            self.deadline = nil
+            cancelNotification()
+            AudioServicesPlaySystemSound(1005)
+            onFinish?()
         }
     }
 

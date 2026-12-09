@@ -38,10 +38,6 @@ struct MusicAppView: View {
                 controls
                     .padding(.top, 16)
 
-                volume
-                    .padding(.horizontal, 34)
-                    .padding(.top, 20)
-
                 Spacer(minLength: 16)
 
                 Button {
@@ -190,23 +186,4 @@ struct MusicAppView: View {
         .disabled(!music.hasItem)
     }
 
-    private var volume: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "speaker.fill")
-                .font(.system(size: 10))
-                .foregroundColor(.white.opacity(0.4))
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.16))
-                    Capsule()
-                        .fill(Color.white.opacity(0.7))
-                        .frame(width: geo.size.width * CGFloat(os.volume))
-                }
-            }
-            .frame(height: 4)
-            Image(systemName: "speaker.wave.3.fill")
-                .font(.system(size: 10))
-                .foregroundColor(.white.opacity(0.4))
-        }
-    }
 }

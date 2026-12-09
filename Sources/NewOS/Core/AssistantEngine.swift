@@ -24,7 +24,7 @@ enum AssistantEngine {
 
     // MARK: Entry point
 
-    static func respond(to rawInput: String) -> AssistantReply {
+    static func respond(to rawInput: String, state: NewOSState) -> AssistantReply {
         let input = normalize(rawInput)
         guard !input.isEmpty else {
             return AssistantReply(text: "Type a command, or tap a suggestion below.", action: nil)
@@ -129,7 +129,12 @@ enum AssistantEngine {
         }
 
         if input.contains("battery") || input.contains("charge") {
-            return AssistantReply(text: "The battery shows 78 percent. On this simulated hardware it lasts all day.", action: nil)
+            let percent = Int((state.batteryLevel * 100).rounded())
+            return AssistantReply(text: "The battery is at \(percent) percent.", action: nil)
+        }
+
+        if input.contains("weather") {
+            return AssistantReply(text: "Opening Weather for the live forecast.", action: .openApp(.weather))
         }
 
         if input.contains("neofetch") || input.contains("spec") || input.contains("hardware") || input.contains("about") {
@@ -185,7 +190,21 @@ enum AssistantEngine {
         if input.contains("note") { return .notes }
         if input.contains("calc") || input.contains("math") { return .calculator }
         if input.contains("terminal") || input.contains("shell") { return .terminal }
-        if input.contains("camera") || input.contains("photo") { return .camera }
+        if input.contains("camera") { return .camera }
+        if input.contains("photo") { return .photos }
+        if input.contains("contact") { return .contacts }
+        if input.contains("calendar") { return .calendar }
+        if input.contains("music") { return .music }
+        if input.contains("shortcut") { return .shortcuts }
+        if input.contains("clock") || input.contains("alarm") { return .clock }
+        if input.contains("reminder") { return .reminders }
+        if input.contains("voice") || input.contains("memo") { return .voiceMemos }
+        if input.contains("file") { return .files }
+        if input.contains("map") { return .maps }
+        if input.contains("weather") { return .weather }
+        if input.contains("health") { return .health }
+        if input.contains("compass") { return .compass }
+        if input.contains("stock") { return .stocks }
         return nil
     }
 
@@ -257,9 +276,6 @@ enum AssistantEngine {
 
     private static func fallback(for input: String) -> String {
         // A tiny topic map keeps the chat feeling aware without a model.
-        if input.contains("weather") {
-            return "It is 18 degrees and clear. Good weather for a walk with your phone in your pocket."
-        }
         if input.contains("hello") || input.contains("hi") || input.contains("hey") {
             return "Hello. I am NewOS Intelligence. Try \"open settings\" or \"change wallpaper\"."
         }
@@ -269,10 +285,6 @@ enum AssistantEngine {
         if input.contains("love") || input.contains("cool") || input.contains("nice") || input.contains("great") {
             return "Glad you like it. Everything here runs on iOS 15 APIs, so it stays quick."
         }
-        if input.contains("battery") {
-            return "Battery is at 78 percent."
-        }
-
         let chats = [
             "I am offline, so I keep my answers short. Ask me to open an app or change a setting.",
             "I understand simple commands best. Try \"open notes\" or \"neofetch\".",

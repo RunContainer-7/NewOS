@@ -171,7 +171,7 @@ struct SiriAIOverlayView: View {
         isThinking = true
         Haptics.impact(.light, enabled: os.hapticsEnabled)
 
-        let reply = AssistantEngine.respond(to: trimmed)
+        let reply = AssistantEngine.respond(to: trimmed, state: os)
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
             isThinking = false
