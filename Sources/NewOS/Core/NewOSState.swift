@@ -178,11 +178,7 @@ enum AssistantAction: Equatable {
     case setDarkMode(Bool)
     case nextWallpaper
     case setWallpaper(Int)
-    case setWiFi(Bool)
-    case setBluetooth(Bool)
-    case setAirplaneMode(Bool)
     case setBrightness(Double)
-    case setVolume(Double)
     case setGlassIntensity(Double)
     case setControlCenter(Bool)
     case startTimer(Int)
@@ -344,9 +340,6 @@ final class NewOSState: ObservableObject {
     func setGlassIntensity(_ value: Double) { system.setGlassIntensity(value) }
     func cycleClockWeight() { system.cycleClockWeight() }
     func toggleDarkMode() { system.toggleDarkMode() }
-    func toggleWiFi() { system.toggleWiFi() }
-    func toggleBluetooth() { system.toggleBluetooth() }
-    func toggleAirplaneMode() { system.toggleAirplaneMode() }
     func toggleScreenMirroring() { system.toggleScreenMirroring() }
     func toggleFlashlight() { system.toggleFlashlight() }
     func toggleIsland() { system.toggleIsland() }
@@ -384,21 +377,9 @@ final class NewOSState: ObservableObject {
         case .setWallpaper(let index):
             setWallpaper(index)
             return "Wallpaper changed to \(wallpaperStyle.name)."
-        case .setWiFi(let on):
-            wifiEnabled = on
-            return on ? "Wi-Fi on." : "Wi-Fi off."
-        case .setBluetooth(let on):
-            bluetoothEnabled = on
-            return on ? "Bluetooth on." : "Bluetooth off."
-        case .setAirplaneMode(let on):
-            if airplaneMode != on { toggleAirplaneMode() }
-            return on ? "Airplane Mode on." : "Airplane Mode off."
         case .setBrightness(let value):
             withAnimation(.easeOut(duration: 0.2)) { brightness = max(0, min(1, value)) }
             return "Brightness at \(Int(brightness * 100)) percent."
-        case .setVolume(let value):
-            volume = max(0, min(1, value))
-            return "Volume at \(Int(volume * 100)) percent."
         case .setGlassIntensity(let value):
             setGlassIntensity(value)
             return "Glass intensity at \(String(format: "%.1f", glassIntensity))."

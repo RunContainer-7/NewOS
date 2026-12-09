@@ -10,7 +10,11 @@ final class SystemState: ObservableObject {
     @Published var isSiriActive = false
     @Published var activeApp: NewOSAppID = .none
     @Published var wallpaperIndex = 0
-    @Published var brightness = 0.82
+    @Published var brightness = 0.82 {
+        didSet {
+            UIScreen.main.brightness = CGFloat(max(0.05, min(1, brightness)))
+        }
+    }
     @Published var volume = 0.55
     @Published var wifiEnabled = true
     @Published var bluetoothEnabled = true
@@ -48,10 +52,8 @@ final class SystemState: ObservableObject {
 
     var hasOpenApp: Bool { activeApp != .none }
 
-    /// How dark the screen overlay is. 1.0 brightness means no overlay.
-    var dimmingOpacity: Double {
-        Double(max(0.0, min(1.0, 1.0 - brightness))) * 0.75
-    }
+    /// The screen brightness is real now, so no overlay dimming is needed.
+    var dimmingOpacity: Double { 0 }
 
     var clockWeight: Font.Weight {
         switch clockWeightIndex {
@@ -168,28 +170,6 @@ final class SystemState: ObservableObject {
     }
 
     // MARK: Connectivity
-
-    func toggleWiFi() {
-        wifiEnabled.toggle()
-        Haptics.selection(enabled: hapticsEnabled)
-    }
-
-    func toggleBluetooth() {
-        bluetoothEnabled.toggle()
-        Haptics.selection(enabled: hapticsEnabled)
-    }
-
-    func toggleAirplaneMode() {
-        airplaneMode.toggle()
-        if airplaneMode {
-            wifiEnabled = false
-            bluetoothEnabled = false
-        } else {
-            wifiEnabled = true
-            bluetoothEnabled = true
-        }
-        Haptics.impact(.medium, enabled: hapticsEnabled)
-    }
 
     func toggleScreenMirroring() {
         screenMirroring.toggle()
