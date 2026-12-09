@@ -19,8 +19,10 @@ GitHub Actions builds the app on a `macos-15` runner:
 
 1. `xcodegen generate` creates `NewOS.xcodeproj` from `project.yml`.
 2. `xcodebuild -sdk iphoneos ... CODE_SIGNING_ALLOWED=NO` builds for a generic device.
-3. `Payload/NewOS.app` is zipped into `NewOS-unsigned.ipa`.
-4. The IPA is uploaded as an artifact and attached to the `v27.0-unsigned` release.
+3. The workflow installs the app in an iOS Simulator, launches it, checks that the
+   process is alive and saves a screenshot artifact.
+4. `Payload/NewOS.app` is zipped into `NewOS-unsigned.ipa`.
+5. The IPA is uploaded as an artifact and attached to the `v27.0-unsigned` release.
 
 There is no signing step, because the repository has no Apple Developer certificate.
 
@@ -50,7 +52,8 @@ Sources/NewOS/
 - Lock screen with a large glass clock, glass widgets, frosted notifications and
   a flashlight button that turns on the real LED.
 - Home Screen with a clear dock, search pill, live Dynamic Island and layered icons.
-- Control Center with glass modules, sliders and a working screen dimmer.
+- Control Center with glass modules, a real system volume slider, a real screen
+  brightness slider and links to Settings for the radios.
 - An offline assistant with an iridescent border and command handling. It reports
   the real battery level and opens every built-in app.
 - Real data: Photos (PhotoKit), Camera (AVCapture, saves to Photos), Contacts,
@@ -59,6 +62,7 @@ Sources/NewOS/
   iOS shows its own permission alert.
 - Photos has Library, For You, Albums and Search tabs, with Years/Months/Days/All
   Photos, video playback, a Places map and a working favorite/share/info viewer.
+  The shell is `PhotosAppView.swift`; the tabs are in `PhotosTabs.swift`.
 - Home Screen has two live widgets: local weather and today's calendar.
 - Built-in apps: Settings, WKWebView browser, Notes (UserDefaults), Calculator,
   Terminal with `neofetch`, Photos, Camera, Contacts, Calendar, Music, Shortcuts,
