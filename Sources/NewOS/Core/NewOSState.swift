@@ -18,11 +18,18 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
     case calendar
     case music
     case shortcuts
+    case clock
+    case reminders
+    case voiceMemos
+    case files
+    case maps
 
     var id: String { rawValue }
 
     /// Apps shown in the Home Screen grid, in this order.
-    static let library: [NewOSAppID] = [.calendar, .contacts, .notes, .calculator, .shortcuts, .settings, .terminal]
+    static let library: [NewOSAppID] = [.clock, .calendar, .reminders, .notes,
+                                        .calculator, .maps, .files, .voiceMemos,
+                                        .contacts, .shortcuts, .terminal, .settings]
 
     /// Apps shown in the floating dock by default.
     static let defaultDock: [NewOSAppID] = [.safari, .photos, .camera, .music]
@@ -41,6 +48,11 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
         case .calendar: return "Calendar"
         case .music: return "Music"
         case .shortcuts: return "Shortcuts"
+        case .clock: return "Clock"
+        case .reminders: return "Reminders"
+        case .voiceMemos: return "Voice Memos"
+        case .files: return "Files"
+        case .maps: return "Maps"
         }
     }
 
@@ -59,6 +71,11 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
         case .calendar: return "calendar"
         case .music: return "music.note"
         case .shortcuts: return "square.stack.3d.up.fill"
+        case .clock: return "clock.fill"
+        case .reminders: return "list.bullet"
+        case .voiceMemos: return "waveform"
+        case .files: return "folder.fill"
+        case .maps: return "map.fill"
         }
     }
 
@@ -89,6 +106,16 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
             return [Color(red: 0.99, green: 0.31, blue: 0.42), Color(red: 0.93, green: 0.12, blue: 0.36)]
         case .shortcuts:
             return [Color(red: 0.38, green: 0.55, blue: 1.00), Color(red: 0.55, green: 0.32, blue: 0.96)]
+        case .clock:
+            return [Color(white: 0.98), Color(white: 0.90)]
+        case .reminders:
+            return [Color(white: 0.98), Color(white: 0.92)]
+        case .voiceMemos:
+            return [Color(white: 0.16), Color(white: 0.04)]
+        case .files:
+            return [Color(white: 0.98), Color(white: 0.92)]
+        case .maps:
+            return [Color(red: 0.36, green: 0.72, blue: 0.42), Color(red: 0.20, green: 0.52, blue: 0.86)]
         }
     }
 
@@ -105,6 +132,11 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
         case .calendar: return Color(red: 0.96, green: 0.25, blue: 0.21)
         case .music: return Color(red: 0.99, green: 0.31, blue: 0.42)
         case .shortcuts: return Color(red: 0.38, green: 0.55, blue: 1.00)
+        case .clock: return Color(red: 1.00, green: 0.58, blue: 0.20)
+        case .reminders: return Color(red: 0.30, green: 0.52, blue: 1.00)
+        case .voiceMemos: return Color(red: 0.96, green: 0.24, blue: 0.32)
+        case .files: return Color(red: 0.20, green: 0.52, blue: 0.98)
+        case .maps: return Color(red: 0.30, green: 0.72, blue: 0.42)
         case .none: return .white
         }
     }

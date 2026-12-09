@@ -101,18 +101,7 @@ struct HomeScreenView: View {
             os.open(app)
         } label: {
             VStack(spacing: 5) {
-                ZStack(alignment: .topLeading) {
-                    NewOSAppIcon(app: app, size: 60)
-                    if editing {
-                        Image(systemName: "minus.circle.fill")
-                            .font(.system(size: 18))
-                            .foregroundStyle(.white, Color(white: 0.25))
-                            .offset(x: -5, y: -5)
-                            .onTapGesture {
-                                withAnimation(NewOSTheme.springy) { editing = false }
-                            }
-                    }
-                }
+                NewOSAppIcon(app: app, size: 60)
                 Text(app.title)
                     .font(.system(size: 11, weight: .regular))
                     .foregroundColor(.white)

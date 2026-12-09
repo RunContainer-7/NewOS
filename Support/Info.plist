@@ -75,5 +75,13 @@
 	<string>NewOS shows your events in its Calendar app.</string>
 	<key>NSAppleMusicUsageDescription</key>
 	<string>NewOS shows and controls the music on your phone.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>NewOS shows your reminders in its Reminders app.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>NewOS shows your reminders in its Reminders app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>NewOS records voice memos with the microphone.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>NewOS shows your location on the map and finds places near you.</string>
 </dict>
 </plist>

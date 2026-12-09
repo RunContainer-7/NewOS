@@ -85,6 +85,16 @@ struct RootView: View {
             MusicAppView()
         case .shortcuts:
             ShortcutsAppView()
+        case .clock:
+            ClockAppView()
+        case .reminders:
+            RemindersAppView()
+        case .voiceMemos:
+            VoiceMemosAppView()
+        case .files:
+            FilesAppView()
+        case .maps:
+            MapsAppView()
         case .none:
             HomeScreenView()
         }

@@ -58,6 +58,11 @@ struct NewOSAppIcon: View {
         case .calendar: CalendarIconArt()
         case .music: MusicIconArt()
         case .shortcuts: ShortcutsIconArt()
+        case .clock: ClockIconArt()
+        case .reminders: RemindersIconArt()
+        case .voiceMemos: VoiceMemosIconArt()
+        case .files: FilesIconArt()
+        case .maps: MapsIconArt()
         case .none: Color.clear
         }
     }
@@ -333,6 +338,156 @@ private struct ShortcutsIconArt: View {
                 .fill(Color.white.opacity(0.92))
                 .frame(width: 38, height: 38)
                 .offset(x: 7, y: 7)
+        }
+    }
+}
+
+// MARK: - Clock
+
+private struct ClockIconArt: View {
+    var body: some View {
+        ZStack {
+            Color.white
+
+            Circle()
+                .strokeBorder(Color(white: 0.82), lineWidth: 2)
+                .frame(width: 78, height: 78)
+
+            ForEach(0..<12, id: \.self) { index in
+                Capsule()
+                    .fill(Color(white: 0.20))
+                    .frame(width: index % 3 == 0 ? 2.6 : 1.4,
+                           height: index % 3 == 0 ? 7 : 4)
+                    .offset(y: -31)
+                    .rotationEffect(.degrees(Double(index) * 30))
+            }
+
+            Capsule()
+                .fill(Color(white: 0.10))
+                .frame(width: 4, height: 24)
+                .offset(y: -12)
+                .rotationEffect(.degrees(40))
+
+            Capsule()
+                .fill(Color(white: 0.10))
+                .frame(width: 3, height: 30)
+                .offset(y: -15)
+                .rotationEffect(.degrees(140))
+
+            Capsule()
+                .fill(Color(red: 1.0, green: 0.45, blue: 0.10))
+                .frame(width: 1.8, height: 34)
+                .offset(y: -17)
+                .rotationEffect(.degrees(250))
+
+            Circle().fill(Color(white: 0.10)).frame(width: 6, height: 6)
+        }
+    }
+}
+
+// MARK: - Reminders
+
+private struct RemindersIconArt: View {
+    private let dots: [Color] = [
+        Color(red: 0.20, green: 0.52, blue: 1.00),
+        Color(red: 0.96, green: 0.26, blue: 0.28),
+        Color(red: 1.00, green: 0.62, blue: 0.16)
+    ]
+
+    var body: some View {
+        ZStack {
+            Color.white
+            VStack(alignment: .leading, spacing: 13) {
+                ForEach(0..<3, id: \.self) { index in
+                    HStack(spacing: 9) {
+                        Circle().fill(dots[index]).frame(width: 12, height: 12)
+                        Capsule().fill(Color(white: 0.80)).frame(width: 38, height: 4)
+                    }
+                }
+            }
+            .offset(x: -4, y: 2)
+        }
+    }
+}
+
+// MARK: - Voice Memos
+
+private struct VoiceMemosIconArt: View {
+    private let heights: [CGFloat] = [18, 34, 50, 30, 62, 40, 24, 46, 20]
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(white: 0.14), Color.black],
+                           startPoint: .top, endPoint: .bottom)
+
+            HStack(spacing: 4) {
+                ForEach(0..<heights.count, id: \.self) { index in
+                    Capsule()
+                        .fill(Color(red: 0.98, green: 0.24, blue: 0.32))
+                        .frame(width: 4, height: heights[index])
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Files
+
+private struct FilesIconArt: View {
+    var body: some View {
+        ZStack {
+            Color.white
+
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(Color(red: 0.20, green: 0.52, blue: 0.98))
+                .frame(width: 62, height: 46)
+                .offset(y: 6)
+
+            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .fill(Color(red: 0.36, green: 0.66, blue: 1.00))
+                .frame(width: 30, height: 12)
+                .offset(x: -14, y: -22)
+
+            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .fill(Color.white.opacity(0.28))
+                .frame(width: 52, height: 8)
+                .offset(y: -4)
+        }
+    }
+}
+
+// MARK: - Maps
+
+private struct MapsIconArt: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.78, green: 0.90, blue: 0.72),
+                                    Color(red: 0.62, green: 0.82, blue: 0.92)],
+                           startPoint: .top, endPoint: .bottom)
+
+            Path { path in
+                path.move(to: CGPoint(x: 0, y: 72))
+                path.addLine(to: CGPoint(x: 100, y: 30))
+            }
+            .stroke(Color.white.opacity(0.95), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+
+            Path { path in
+                path.move(to: CGPoint(x: 28, y: 0))
+                path.addLine(to: CGPoint(x: 62, y: 100))
+            }
+            .stroke(Color.white.opacity(0.85), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+
+            Path { path in
+                path.move(to: CGPoint(x: 0, y: 26))
+                path.addLine(to: CGPoint(x: 100, y: 58))
+            }
+            .stroke(Color(red: 0.98, green: 0.78, blue: 0.30), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+
+            Circle()
+                .fill(Color(red: 0.16, green: 0.48, blue: 1.0))
+                .frame(width: 16, height: 16)
+                .overlay(Circle().strokeBorder(Color.white, lineWidth: 3))
+                .offset(x: 12, y: 6)
         }
     }
 }

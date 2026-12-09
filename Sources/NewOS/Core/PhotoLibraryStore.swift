@@ -66,6 +66,19 @@ final class PhotoLibraryStore: ObservableObject {
         }
     }
 
+    /// Toggles the real favorite flag on a photo.
+    func toggleFavorite(_ asset: PHAsset, completion: @escaping (Bool) -> Void) {
+        let newValue = !asset.isFavorite
+        PHPhotoLibrary.shared().performChanges {
+            let request = PHAssetChangeRequest(for: asset)
+            request.isFavorite = newValue
+        } completionHandler: { success, _ in
+            DispatchQueue.main.async {
+                completion(success ? newValue : asset.isFavorite)
+            }
+        }
+    }
+
     static func save(_ image: UIImage, completion: (() -> Void)? = nil) {
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else { return }

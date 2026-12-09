@@ -5,6 +5,7 @@ import AVFoundation
 import Contacts
 import EventKit
 import MediaPlayer
+import CoreLocation
 
 /// Settings, built like the real iOS Settings app: a grouped list, a search
 /// field, a profile row, colored icons, and real device and permission data.
@@ -286,7 +287,19 @@ struct SettingsAppView: View {
             PermissionRow(symbol: "music.note",
                           tint: Color(red: 0.94, green: 0.24, blue: 0.42),
                           title: "Media & Apple Music",
-                          state: stateText(for: MPMediaLibrary.authorizationStatus()))
+                          state: stateText(for: MPMediaLibrary.authorizationStatus())),
+            PermissionRow(symbol: "list.bullet",
+                          tint: Color(red: 0.30, green: 0.52, blue: 1.00),
+                          title: "Reminders",
+                          state: remindersState),
+            PermissionRow(symbol: "mic.fill",
+                          tint: Color(red: 0.99, green: 0.52, blue: 0.26),
+                          title: "Microphone",
+                          state: microphoneState),
+            PermissionRow(symbol: "location.fill",
+                          tint: Color(red: 0.20, green: 0.62, blue: 0.96),
+                          title: "Location",
+                          state: locationState)
         ]
     }
 
@@ -346,6 +359,34 @@ struct SettingsAppView: View {
     private func stateText(for status: MPMediaLibraryAuthorizationStatus) -> String {
         switch status {
         case .authorized: return "Allowed"
+        case .denied: return "Denied"
+        case .restricted: return "Restricted"
+        default: return "Not Asked"
+        }
+    }
+
+    private var remindersState: String {
+        let status = EKEventStore.authorizationStatus(for: .reminder)
+        if #available(iOS 17.0, *) {
+            if status == .fullAccess { return "Allowed" }
+        }
+        if status == .authorized { return "Allowed" }
+        if status == .denied { return "Denied" }
+        if status == .restricted { return "Restricted" }
+        return "Not Asked"
+    }
+
+    private var microphoneState: String {
+        switch AVAudioSession.sharedInstance().recordPermission {
+        case .granted: return "Allowed"
+        case .denied: return "Denied"
+        default: return "Not Asked"
+        }
+    }
+
+    private var locationState: String {
+        switch CLLocationManager().authorizationStatus {
+        case .authorizedAlways, .authorizedWhenInUse: return "Allowed"
         case .denied: return "Denied"
         case .restricted: return "Restricted"
         default: return "Not Asked"
