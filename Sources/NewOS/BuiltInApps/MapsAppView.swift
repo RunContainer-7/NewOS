@@ -165,7 +165,7 @@ final class MapsModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     let controller = MapController()
 
     private let manager = CLLocationManager()
-    private var search: MKLocalSearch?
+    private var activeSearch: MKLocalSearch?
 
     override init() {
         super.init()
@@ -216,7 +216,7 @@ final class MapsModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         )
 
         let search = MKLocalSearch(request: request)
-        self.search = search
+        self.activeSearch = search
         search.start { [weak self] response, _ in
             DispatchQueue.main.async {
                 self?.isSearching = false
