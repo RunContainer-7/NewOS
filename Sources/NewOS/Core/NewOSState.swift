@@ -314,6 +314,7 @@ final class NewOSState: ObservableObject {
 
     var currentDate: Date { system.currentDate }
     var batteryLevel: Double { system.batteryLevel }
+    var hasBatteryReading: Bool { system.hasBatteryReading }
     var unlockCount: Int { system.unlockCount }
     var notifications: [OSNotification] { notificationState.items }
     var timerRemaining: Int { timer.remaining }
