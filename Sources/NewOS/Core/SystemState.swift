@@ -15,18 +15,12 @@ final class SystemState: ObservableObject {
             UIScreen.main.brightness = CGFloat(max(0.05, min(1, brightness)))
         }
     }
-    @Published var volume = 0.55
-    @Published var wifiEnabled = true
-    @Published var bluetoothEnabled = true
     @Published var glassIntensity = 1.0
-    @Published var airplaneMode = false
     @Published var isDarkMode = true
-    @Published var screenMirroring = false
     @Published var isFlashlightOn = false
     @Published var isIslandExpanded = false
     @Published var clockWeightIndex = 2
     @Published var assistantStatus = "Ask me anything, on device."
-    @Published var currentDate = Date()
     @Published var batteryLevel = 0.0
     @Published var hasBatteryReading = false
     @Published var unlockCount = 0
@@ -38,8 +32,8 @@ final class SystemState: ObservableObject {
         UIDevice.current.isBatteryMonitoringEnabled = true
         ticker = Timer.publish(every: 1, on: .main, in: .common)
             .autoconnect()
-            .sink { [weak self] date in
-                self?.tick(date)
+            .sink { [weak self] _ in
+                self?.refreshBattery()
             }
     }
 
@@ -52,9 +46,6 @@ final class SystemState: ObservableObject {
     }
 
     var hasOpenApp: Bool { activeApp != .none }
-
-    /// The screen brightness is real now, so no overlay dimming is needed.
-    var dimmingOpacity: Double { 0 }
 
     var clockWeight: Font.Weight {
         switch clockWeightIndex {
@@ -172,11 +163,6 @@ final class SystemState: ObservableObject {
 
     // MARK: Connectivity
 
-    func toggleScreenMirroring() {
-        screenMirroring.toggle()
-        Haptics.selection(enabled: hapticsEnabled)
-    }
-
     func toggleFlashlight() {
         isFlashlightOn.toggle()
         Haptics.impact(.light, enabled: hapticsEnabled)
@@ -193,13 +179,12 @@ final class SystemState: ObservableObject {
 
     // MARK: Internals
 
-    private func tick(_ date: Date) {
-        currentDate = date
-
+    private func refreshBattery() {
         let realBattery = UIDevice.current.batteryLevel
-        if realBattery >= 0 {
-            batteryLevel = Double(realBattery)
-            hasBatteryReading = true
-        }
+        guard realBattery >= 0 else { return }
+        let level = Double(realBattery)
+        // Publish only a real change, so the app does not refresh every second.
+        if level != batteryLevel { batteryLevel = level }
+        if !hasBatteryReading { hasBatteryReading = true }
     }
 }

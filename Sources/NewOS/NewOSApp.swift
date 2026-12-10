@@ -12,6 +12,7 @@ struct NewOSApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(os)
+                .environmentObject(os.clock)
                 .statusBar(hidden: true)
                 .preferredColorScheme(os.isDarkMode ? .dark : .light)
                 .onAppear {
