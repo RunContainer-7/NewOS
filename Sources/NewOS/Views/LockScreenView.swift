@@ -4,6 +4,7 @@ import SwiftUI
 /// frosted notifications and glass quick buttons.
 struct LockScreenView: View {
     @EnvironmentObject private var os: NewOSState
+    @EnvironmentObject private var clock: ClockState
     @EnvironmentObject private var music: MusicStore
 
     @State private var drag: CGFloat = 0
@@ -12,11 +13,11 @@ struct LockScreenView: View {
     private var dateText: String {
         let formatter = DateFormatter()
         formatter.dateFormat = "EEEE, d MMMM"
-        return formatter.string(from: os.currentDate)
+        return formatter.string(from: clock.now)
     }
 
     private var timeText: String {
-        TimeFormat.clock(os.currentDate)
+        TimeFormat.clock(clock.now)
     }
 
     var body: some View {
