@@ -1,24 +1,31 @@
 import Foundation
 
 /// A guided walk through the main screens. It runs only when the app is
-/// launched with `--smoke-tour`, so normal use never sees it.
-/// Each screen stays for 30 seconds, because a simulator screenshot can take
-/// several seconds to capture.
+/// launched with a smoke argument, so normal use never sees it.
+///
+/// `--smoke-step home|photos|settings|cc|weather` opens one screen at once.
+/// One screen per launch keeps the simulator screenshots in step, because a
+/// screenshot can take several seconds to capture.
 enum SmokeTour {
     static func startIfNeeded(_ os: NewOSState) {
-        guard ProcessInfo.processInfo.arguments.contains("--smoke-tour") else { return }
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: "--smoke-step"),
+              arguments.index(after: flag) < arguments.endIndex else { return }
 
-        let steps: [(TimeInterval, () -> Void)] = [
-            (2.0, { os.unlock() }),
-            (25.0, { os.open(.photos) }),
-            (55.0, { os.open(.settings) }),
-            (85.0, { os.setControlCenter(true) }),
-            (115.0, { os.setControlCenter(false); os.open(.weather) }),
-            (145.0, { os.goHome(); os.lock() })
-        ]
-
-        for (delay, action) in steps {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: action)
+        switch arguments[arguments.index(after: flag)] {
+        case "home":
+            os.unlock()
+        case "photos":
+            os.open(.photos)
+        case "settings":
+            os.open(.settings)
+        case "cc":
+            os.unlock()
+            os.setControlCenter(true)
+        case "weather":
+            os.open(.weather)
+        default:
+            break
         }
     }
 }
