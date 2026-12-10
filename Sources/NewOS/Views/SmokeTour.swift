@@ -7,11 +7,11 @@ enum SmokeTour {
         guard ProcessInfo.processInfo.arguments.contains("--smoke-tour") else { return }
 
         let steps: [(TimeInterval, () -> Void)] = [
-            (1.0, { os.unlock() }),
-            (3.0, { os.open(.photos) }),
-            (8.0, { os.open(.settings) }),
-            (12.0, { os.setControlCenter(true) }),
-            (15.0, { os.setControlCenter(false); os.open(.weather) }),
+            (1.5, { os.unlock() }),
+            (4.0, { os.open(.photos) }),
+            (9.0, { os.open(.settings) }),
+            (13.0, { os.setControlCenter(true) }),
+            (16.0, { os.setControlCenter(false); os.open(.weather) }),
             (19.0, { os.goHome(); os.lock() })
         ]
 
