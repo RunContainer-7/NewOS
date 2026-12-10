@@ -27,7 +27,8 @@ final class SystemState: ObservableObject {
     @Published var clockWeightIndex = 2
     @Published var assistantStatus = "Ask me anything, on device."
     @Published var currentDate = Date()
-    @Published var batteryLevel = 0.78
+    @Published var batteryLevel = 0.0
+    @Published var hasBatteryReading = false
     @Published var unlockCount = 0
     @Published var hapticsEnabled = true
 
@@ -198,6 +199,7 @@ final class SystemState: ObservableObject {
         let realBattery = UIDevice.current.batteryLevel
         if realBattery >= 0 {
             batteryLevel = Double(realBattery)
+            hasBatteryReading = true
         }
     }
 }
