@@ -16,9 +16,7 @@ struct LockScreenView: View {
     }
 
     private var timeText: String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "H:mm"
-        return formatter.string(from: os.currentDate)
+        TimeFormat.clock(os.currentDate)
     }
 
     var body: some View {
@@ -116,7 +114,7 @@ struct LockScreenView: View {
                 HStack(spacing: 7) {
                     batteryRing
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("\(Int(os.batteryLevel * 100))%")
+                        Text(os.hasBatteryReading ? "\(Int(os.batteryLevel * 100))%" : "—")
                             .font(.system(size: 15, weight: .semibold))
                         Text(DeviceInfo.isCharging ? "Charging" : "Battery")
                             .font(.system(size: 10))
@@ -147,7 +145,7 @@ struct LockScreenView: View {
             Circle()
                 .stroke(Color.white.opacity(0.25), lineWidth: 2.5)
             Circle()
-                .trim(from: 0, to: CGFloat(max(0.02, min(1, os.batteryLevel))))
+                .trim(from: 0, to: CGFloat(os.hasBatteryReading ? max(0.02, min(1, os.batteryLevel)) : 0.02))
                 .stroke(DeviceInfo.isCharging ? Color.green : Color.white,
                         style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
