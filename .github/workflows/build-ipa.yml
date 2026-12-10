@@ -59,15 +59,15 @@ jobs:
           done
           xcrun simctl launch "$DEVICE" com.example.NewOS --smoke-tour
           sleep 2
-          xcrun simctl io "$DEVICE" screenshot /tmp/newos-1-home.png
-          sleep 4
-          xcrun simctl io "$DEVICE" screenshot /tmp/newos-2-photos.png
-          sleep 4
-          xcrun simctl io "$DEVICE" screenshot /tmp/newos-3-settings.png
+          xcrun simctl io "$DEVICE" screenshot --type=jpeg /tmp/newos-1-home.jpg
           sleep 3
-          xcrun simctl io "$DEVICE" screenshot /tmp/newos-4-control-center.png
-          sleep 4
-          xcrun simctl io "$DEVICE" screenshot /tmp/newos-5-weather.png
+          xcrun simctl io "$DEVICE" screenshot --type=jpeg /tmp/newos-2-photos.jpg
+          sleep 3
+          xcrun simctl io "$DEVICE" screenshot --type=jpeg /tmp/newos-3-settings.jpg
+          sleep 2
+          xcrun simctl io "$DEVICE" screenshot --type=jpeg /tmp/newos-4-control-center.jpg
+          sleep 3
+          xcrun simctl io "$DEVICE" screenshot --type=jpeg /tmp/newos-5-weather.jpg
           sleep 3
           xcrun simctl spawn "$DEVICE" launchctl list | grep com.example.NewOS
           xcrun simctl terminate "$DEVICE" com.example.NewOS || true
@@ -78,7 +78,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: newos-simulator
-          path: /tmp/newos-*.png
+          path: /tmp/newos-*.jpg
 
       - name: Package the IPA
         run: |
