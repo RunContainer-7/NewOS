@@ -417,7 +417,7 @@ struct SettingsAppView: View {
                 divider
                 infoRow("Storage", "\(DeviceInfo.storage.used) of \(DeviceInfo.storage.total)")
                 divider
-                infoRow("Battery", "\(DeviceInfo.batteryPercent)%" + (DeviceInfo.isCharging ? " · Charging" : ""))
+                infoRow("Battery", DeviceInfo.batteryText + (DeviceInfo.isCharging ? " · Charging" : ""))
                 divider
                 infoRow("Uptime", DeviceInfo.uptimeText)
                 divider
@@ -476,7 +476,7 @@ struct SettingsAppView: View {
         rows.append(("Model", DeviceInfo.machineName))
         rows.append(("iOS", DeviceInfo.systemName))
         rows.append(("Storage", "\(DeviceInfo.storage.used) of \(DeviceInfo.storage.total)"))
-        rows.append(("Battery", "\(DeviceInfo.batteryPercent)%"))
+        rows.append(("Battery", DeviceInfo.batteryText))
         return rows.filter { $0.0.localizedCaseInsensitiveContains(search) }
     }
 
