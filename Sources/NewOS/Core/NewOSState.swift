@@ -192,6 +192,7 @@ enum AssistantAction: Equatable {
 /// `SystemState`, `TimerState`, `NotificationState` and `DockState`.
 final class NewOSState: ObservableObject {
     let system = SystemState()
+    let clock = ClockState()
     let timer = TimerState()
     let notificationState = NotificationState()
     let dock = DockState()
@@ -247,39 +248,14 @@ final class NewOSState: ObservableObject {
         set { system.brightness = newValue }
     }
 
-    var volume: Double {
-        get { system.volume }
-        set { system.volume = newValue }
-    }
-
-    var wifiEnabled: Bool {
-        get { system.wifiEnabled }
-        set { system.wifiEnabled = newValue }
-    }
-
-    var bluetoothEnabled: Bool {
-        get { system.bluetoothEnabled }
-        set { system.bluetoothEnabled = newValue }
-    }
-
     var glassIntensity: Double {
         get { system.glassIntensity }
         set { system.glassIntensity = newValue }
     }
 
-    var airplaneMode: Bool {
-        get { system.airplaneMode }
-        set { system.airplaneMode = newValue }
-    }
-
     var isDarkMode: Bool {
         get { system.isDarkMode }
         set { system.isDarkMode = newValue }
-    }
-
-    var screenMirroring: Bool {
-        get { system.screenMirroring }
-        set { system.screenMirroring = newValue }
     }
 
     var isFlashlightOn: Bool {
@@ -312,7 +288,6 @@ final class NewOSState: ObservableObject {
         set { dock.apps = newValue }
     }
 
-    var currentDate: Date { system.currentDate }
     var batteryLevel: Double { system.batteryLevel }
     var hasBatteryReading: Bool { system.hasBatteryReading }
     var unlockCount: Int { system.unlockCount }
@@ -323,7 +298,6 @@ final class NewOSState: ObservableObject {
 
     var wallpaperStyle: WallpaperStyle { system.wallpaperStyle }
     var hasOpenApp: Bool { system.hasOpenApp }
-    var dimmingOpacity: Double { system.dimmingOpacity }
     var clockWeight: Font.Weight { system.clockWeight }
     var clockWeightName: String { system.clockWeightName }
 
@@ -341,7 +315,6 @@ final class NewOSState: ObservableObject {
     func setGlassIntensity(_ value: Double) { system.setGlassIntensity(value) }
     func cycleClockWeight() { system.cycleClockWeight() }
     func toggleDarkMode() { system.toggleDarkMode() }
-    func toggleScreenMirroring() { system.toggleScreenMirroring() }
     func toggleFlashlight() { system.toggleFlashlight() }
     func toggleIsland() { system.toggleIsland() }
 
@@ -349,7 +322,6 @@ final class NewOSState: ObservableObject {
     func stopTimer() { timer.stop() }
 
     func dismiss(_ notification: OSNotification) { notificationState.dismiss(notification) }
-    func clearNotifications() { notificationState.clear() }
 
     // MARK: Assistant
 
