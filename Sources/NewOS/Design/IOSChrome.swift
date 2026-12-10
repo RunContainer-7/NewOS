@@ -5,10 +5,11 @@ import SwiftUI
 /// The status bar that iOS draws: the time on the left, radio and battery on the right.
 struct IOSStatusBar: View {
     @EnvironmentObject private var os: NewOSState
+    @EnvironmentObject private var clock: ClockState
     var tint: Color = .white
 
     private var timeText: String {
-        TimeFormat.clock(os.currentDate)
+        TimeFormat.clock(clock.now)
     }
 
     var body: some View {
@@ -21,9 +22,12 @@ struct IOSStatusBar: View {
 
             HStack(spacing: 6) {
                 CellularBars(color: tint)
-                Text(os.airplaneMode ? "" : "5G")
-                    .font(.system(size: 12, weight: .semibold))
-                Image(systemName: os.wifiEnabled ? "wifi" : "wifi.slash")
+                    .opacity(CellularInfo.hasService ? 1 : 0)
+                if !CellularInfo.technology.isEmpty {
+                    Text(CellularInfo.technology)
+                        .font(.system(size: 12, weight: .semibold))
+                }
+                Image(systemName: "wifi")
                     .font(.system(size: 15, weight: .semibold))
                 BatteryGlyph(level: os.hasBatteryReading ? os.batteryLevel : 0,
                              charging: DeviceInfo.isCharging,

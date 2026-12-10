@@ -13,11 +13,6 @@ struct RootView: View {
 
             contentLayer
 
-            Color.black
-                .opacity(os.dimmingOpacity)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-
             cornerSwipeZone
             chrome
             homeIndicator
@@ -38,6 +33,7 @@ struct RootView: View {
         .environment(\.glassIntensity, os.glassIntensity)
         .preferredColorScheme(os.isDarkMode ? .dark : .light)
         .edgesIgnoringSafeArea(.all)
+        .onAppear { SmokeTour.startIfNeeded(os) }
     }
 
     // MARK: - Layers
