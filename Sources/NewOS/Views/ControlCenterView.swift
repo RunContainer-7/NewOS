@@ -1,5 +1,6 @@
 import SwiftUI
 import MediaPlayer
+import AVKit
 import UIKit
 
 /// Control Center in the iOS 26 style: glass modules over a blurred wallpaper,
@@ -109,26 +110,18 @@ struct ControlCenterView: View {
         CCModule {
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
-                    CCConnectivityCircle(symbol: "airplane",
-                                         isOn: os.airplaneMode,
-                                         tint: Color(red: 1.00, green: 0.58, blue: 0.16)) {
+                    CCConnectivityCircle(symbol: "airplane") {
                         openSettings()
                     }
-                    CCConnectivityCircle(symbol: "antenna.radiowaves.left.and.right",
-                                         isOn: !os.airplaneMode,
-                                         tint: Color(red: 0.20, green: 0.78, blue: 0.35)) {
+                    CCConnectivityCircle(symbol: "antenna.radiowaves.left.and.right") {
                         openSettings()
                     }
                 }
                 HStack(spacing: 8) {
-                    CCConnectivityCircle(symbol: "wifi",
-                                         isOn: os.wifiEnabled,
-                                         tint: Color(red: 0.20, green: 0.52, blue: 1.00)) {
+                    CCConnectivityCircle(symbol: "wifi") {
                         openSettings()
                     }
-                    CCConnectivityCircle(symbol: "bluetooth",
-                                         isOn: os.bluetoothEnabled,
-                                         tint: Color(red: 0.20, green: 0.52, blue: 1.00)) {
+                    CCConnectivityCircle(symbol: "bluetooth") {
                         openSettings()
                     }
                 }
@@ -207,36 +200,32 @@ struct ControlCenterView: View {
         }
     }
 
-    // MARK: - Mirroring
+    // MARK: - AirPlay
 
+    /// The real AirPlay route picker. It lists the devices that iOS reports.
     private var mirroringPill: some View {
-        Button {
-            os.toggleScreenMirroring()
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "rectangle.on.rectangle")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundColor(.white)
-                Text(os.screenMirroring ? "Screen Mirroring On" : "Screen Mirroring")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(.white)
-                Spacer()
-                Image(systemName: "airplayvideo")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(os.screenMirroring ? Color(red: 0.35, green: 0.62, blue: 1.0) : .white.opacity(0.55))
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 54)
-            .background(
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .fill(Color.white.opacity(os.screenMirroring ? 0.20 : 0.12))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
-            )
+        HStack(spacing: 10) {
+            Image(systemName: "airplayvideo")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundColor(.white)
+            Text("AirPlay")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(.white)
+            Spacer()
+            RoutePickerView()
+                .frame(width: 44, height: 30)
         }
-        .buttonStyle(IconButtonStyle())
+        .padding(.leading, 14)
+        .padding(.trailing, 6)
+        .frame(height: 54)
+        .background(
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(Color.white.opacity(0.12))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+        )
     }
 }
 
@@ -266,25 +255,38 @@ private struct CCModule<Content: View>: View {
 
 // MARK: - Connectivity circle
 
+/// iOS does not let an app read the Wi-Fi or Bluetooth power state, so these
+/// circles are honest shortcuts: they open Settings and never show a fake state.
 private struct CCConnectivityCircle: View {
     let symbol: String
-    let isOn: Bool
-    let tint: Color
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 19, weight: .semibold))
-                .foregroundColor(isOn ? .white : Color.white.opacity(0.85))
+                .foregroundColor(Color.white.opacity(0.9))
                 .frame(width: 52, height: 52)
                 .background(
                     Circle()
-                        .fill(isOn ? tint : Color.white.opacity(0.14))
+                        .fill(Color.white.opacity(0.14))
                 )
         }
         .buttonStyle(IconButtonStyle())
     }
+}
+
+/// The real AirPlay route picker.
+private struct RoutePickerView: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let view = AVRoutePickerView()
+        view.tintColor = .white
+        view.activeTintColor = UIColor(red: 0.35, green: 0.62, blue: 1.0, alpha: 1.0)
+        view.prioritizesVideoDevices = true
+        return view
+    }
+
+    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
 }
 
 // MARK: - Slider
