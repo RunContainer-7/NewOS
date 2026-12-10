@@ -54,19 +54,31 @@ jobs:
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" build-sim/Build/Products/Debug-iphonesimulator/NewOS.app
-          xcrun simctl launch "$DEVICE" com.example.NewOS
-          sleep 6
+          for SERVICE in photos camera contacts calendar location microphone; do
+            xcrun simctl privacy "$DEVICE" grant "$SERVICE" com.example.NewOS || true
+          done
+          xcrun simctl launch "$DEVICE" com.example.NewOS --smoke-tour
+          sleep 2
+          xcrun simctl io "$DEVICE" screenshot /tmp/newos-1-home.png
+          sleep 4
+          xcrun simctl io "$DEVICE" screenshot /tmp/newos-2-photos.png
+          sleep 4
+          xcrun simctl io "$DEVICE" screenshot /tmp/newos-3-settings.png
+          sleep 3
+          xcrun simctl io "$DEVICE" screenshot /tmp/newos-4-control-center.png
+          sleep 4
+          xcrun simctl io "$DEVICE" screenshot /tmp/newos-5-weather.png
+          sleep 3
           xcrun simctl spawn "$DEVICE" launchctl list | grep com.example.NewOS
-          xcrun simctl io "$DEVICE" screenshot /tmp/newos-simulator.png
           xcrun simctl terminate "$DEVICE" com.example.NewOS || true
           xcrun simctl shutdown "$DEVICE" || true
 
-      - name: Upload the simulator screenshot
+      - name: Upload the simulator screenshots
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: newos-simulator
-          path: /tmp/newos-simulator.png
+          path: /tmp/newos-*.png
 
       - name: Package the IPA
         run: |
