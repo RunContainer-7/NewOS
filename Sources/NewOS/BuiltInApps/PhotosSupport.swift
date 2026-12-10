@@ -96,20 +96,34 @@ enum PhotoFormat {
         return String(format: "%d:%02d", total / 60, total % 60)
     }
 
-    /// Groups assets by the start of their day, newest first.
+    /// Groups assets by the start of their day, newest first. One pass, so a
+    /// large library does not compare every pair of photos.
     static func byDay(_ assets: [PHAsset]) -> [PhotoDayGroup] {
+        grouped(assets, by: .day).map { PhotoDayGroup(day: $0.0, assets: $0.1) }
+    }
+
+    /// Groups assets by the start of a day, month or year, newest first.
+    /// Keys come from the calendar, so the work is O(n).
+    static func grouped(_ assets: [PHAsset], by component: Calendar.Component) -> [(Date, [PHAsset])] {
         let calendar = Calendar.current
-        var groups: [(Date, [PHAsset])] = []
+        var groups: [Date: [PHAsset]] = [:]
+
         for asset in assets {
             guard let date = asset.creationDate else { continue }
-            let day = calendar.startOfDay(for: date)
-            if let index = groups.firstIndex(where: { $0.0 == day }) {
-                groups[index].1.append(asset)
-            } else {
-                groups.append((day, [asset]))
+            let parts: DateComponents
+            switch component {
+            case .year:
+                parts = calendar.dateComponents([.year], from: date)
+            case .month:
+                parts = calendar.dateComponents([.year, .month], from: date)
+            default:
+                parts = calendar.dateComponents([.year, .month, .day], from: date)
             }
+            let start = calendar.date(from: parts) ?? calendar.startOfDay(for: date)
+            groups[start, default: []].append(asset)
         }
-        return groups.sorted { $0.0 > $1.0 }.map { PhotoDayGroup(day: $0.0, assets: $0.1) }
+
+        return groups.keys.sorted(by: >).map { ($0, groups[$0] ?? []) }
     }
 }
 
