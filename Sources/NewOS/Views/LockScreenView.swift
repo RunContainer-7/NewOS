@@ -34,7 +34,7 @@ struct LockScreenView: View {
                     .foregroundColor(Color.white.opacity(0.92))
                     .padding(.top, 5)
 
-                clock
+                bigClock
 
                 widgets
                     .padding(.top, 14)
@@ -70,7 +70,7 @@ struct LockScreenView: View {
 
     // MARK: - Clock
 
-    private var clock: some View {
+    private var bigClock: some View {
         VStack(spacing: 2) {
             Text(timeText)
                 .font(.system(size: 94, weight: os.clockWeight, design: .rounded))
