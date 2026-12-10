@@ -8,9 +8,7 @@ struct IOSStatusBar: View {
     var tint: Color = .white
 
     private var timeText: String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "h:mm"
-        return formatter.string(from: os.currentDate)
+        TimeFormat.clock(os.currentDate)
     }
 
     var body: some View {
@@ -27,7 +25,9 @@ struct IOSStatusBar: View {
                     .font(.system(size: 12, weight: .semibold))
                 Image(systemName: os.wifiEnabled ? "wifi" : "wifi.slash")
                     .font(.system(size: 15, weight: .semibold))
-                BatteryGlyph(level: os.batteryLevel, charging: DeviceInfo.isCharging, tint: tint)
+                BatteryGlyph(level: os.hasBatteryReading ? os.batteryLevel : 0,
+                             charging: DeviceInfo.isCharging,
+                             tint: tint)
             }
         }
         .foregroundColor(tint)

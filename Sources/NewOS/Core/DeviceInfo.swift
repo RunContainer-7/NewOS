@@ -45,6 +45,13 @@ enum DeviceInfo {
         return Int((level * 100).rounded())
     }
 
+    /// The real battery value, or a dash when the device gives none.
+    static var batteryText: String {
+        let level = UIDevice.current.batteryLevel
+        guard level >= 0 else { return "—" }
+        return "\(Int((level * 100).rounded()))%"
+    }
+
     static var isCharging: Bool {
         UIDevice.current.batteryState == .charging || UIDevice.current.batteryState == .full
     }
