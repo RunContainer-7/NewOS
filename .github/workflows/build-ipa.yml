@@ -54,22 +54,19 @@ jobs:
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" build-sim/Build/Products/Debug-iphonesimulator/NewOS.app
-          xcrun simctl privacy "$DEVICE" grant all com.example.NewOS || true
-          for SERVICE in photos camera contacts calendar location microphone; do
-            xcrun simctl privacy "$DEVICE" grant "$SERVICE" com.example.NewOS || true
-          done
+          xcrun simctl privacy "$DEVICE" grant photos com.example.NewOS || echo "photos grant skipped"
           xcrun simctl launch "$DEVICE" com.example.NewOS --smoke-tour
-          sleep 2
+          sleep 5
           xcrun simctl io "$DEVICE" screenshot --type=jpeg /tmp/newos-1-home.jpg
-          sleep 3
+          sleep 30
           xcrun simctl io "$DEVICE" screenshot --type=jpeg /tmp/newos-2-photos.jpg
-          sleep 3
+          sleep 30
           xcrun simctl io "$DEVICE" screenshot --type=jpeg /tmp/newos-3-settings.jpg
-          sleep 2
+          sleep 30
           xcrun simctl io "$DEVICE" screenshot --type=jpeg /tmp/newos-4-control-center.jpg
-          sleep 3
+          sleep 30
           xcrun simctl io "$DEVICE" screenshot --type=jpeg /tmp/newos-5-weather.jpg
-          sleep 3
+          sleep 20
           xcrun simctl spawn "$DEVICE" launchctl list | grep com.example.NewOS
           xcrun simctl terminate "$DEVICE" com.example.NewOS || true
           xcrun simctl shutdown "$DEVICE" || true
@@ -131,7 +128,6 @@ jobs:
 
       - name: Publish the release
         if: success()
-        continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v27.0-unsigned
