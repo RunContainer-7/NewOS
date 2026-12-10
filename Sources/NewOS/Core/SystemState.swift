@@ -10,7 +10,8 @@ final class SystemState: ObservableObject {
     @Published var isSiriActive = false
     @Published var activeApp: NewOSAppID = .none
     @Published var wallpaperIndex = 0
-    @Published var brightness = 0.82 {
+    /// Starts from the real screen brightness, so the slider matches the device.
+    @Published var brightness: Double = min(1.0, max(0.05, Double(UIScreen.main.brightness))) {
         didSet {
             UIScreen.main.brightness = CGFloat(max(0.05, min(1, brightness)))
         }
