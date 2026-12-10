@@ -231,7 +231,11 @@ struct TerminalAppView: View {
             }
 
         case "battery":
-            append("Battery: \(Int(os.batteryLevel * 100))% (simulated)", style: .output)
+            if os.hasBatteryReading {
+                append("Battery: \(Int(os.batteryLevel * 100))%", style: .output)
+            } else {
+                append("Battery: not reported by this device", style: .output)
+            }
 
         case "lock":
             append("Locking NewOS…", style: .success)

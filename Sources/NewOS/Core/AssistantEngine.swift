@@ -125,6 +125,9 @@ enum AssistantEngine {
         }
 
         if input.contains("battery") || input.contains("charge") {
+            guard state.hasBatteryReading else {
+                return AssistantReply(text: "This device does not report a battery level.", action: nil)
+            }
             let percent = Int((state.batteryLevel * 100).rounded())
             return AssistantReply(text: "The battery is at \(percent) percent.", action: nil)
         }
