@@ -217,11 +217,18 @@ struct ExtraLargeWeatherWidget: View {
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundColor(.white)
 
-                        Text(weather.snapshot.map { "\(Int($0.temperature.rounded()))°" } ?? "—")
-                            .font(.system(size: 64, weight: .thin, design: .rounded))
-                            .foregroundColor(.white)
-                            .minimumScaleFactor(0.6)
-                            .lineLimit(1)
+                        if let snapshot = weather.snapshot {
+                            Text("\(Int(snapshot.temperature.rounded()))°")
+                                .font(.system(size: 64, weight: .thin, design: .rounded))
+                                .foregroundColor(.white)
+                                .minimumScaleFactor(0.6)
+                                .lineLimit(1)
+                        } else {
+                            Text("Weather")
+                                .font(.system(size: 44, weight: .light, design: .rounded))
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                        }
 
                         Text(weather.snapshot.map { WeatherCode.text($0.code) } ?? "Tap to open Weather")
                             .font(.system(size: 13, weight: .semibold))
