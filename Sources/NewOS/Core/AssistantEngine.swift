@@ -20,7 +20,7 @@ struct AssistantReply {
 /// friendly fallbacks, which keeps it fast on legacy hardware.
 enum AssistantEngine {
 
-    static let suggestions = ["Open Settings", "Turn on dark mode", "Change wallpaper", "Neofetch"]
+    static let suggestions = ["Open Messages", "Open Apple Intelligence", "Change wallpaper", "Neofetch"]
 
     // MARK: Entry point
 
@@ -141,7 +141,7 @@ enum AssistantEngine {
         }
 
         if input.contains("who are you") || input.contains("your name") || input.contains("what is newos") {
-            return AssistantReply(text: "I am NewOS Intelligence, the built-in assistant. I run on this device with no network, so I answer fast.", action: nil)
+            return AssistantReply(text: "I am Siri, the built-in assistant in NewOS. I run on this device with no network, so I answer fast.", action: nil)
         }
 
         if input.contains("joke") {
@@ -184,6 +184,11 @@ enum AssistantEngine {
         guard input.contains("open") || input.contains("launch") || input.contains("start") || input.contains("show") else {
             return nil
         }
+        if input.contains("apple intelligence") || input.contains("intelligence") { return .appleIntelligence }
+        if input.contains("phone") || input.contains("dial") || input.contains("call") { return .phone }
+        if input.contains("message") || input.contains("sms") || input.contains("text ") { return .messages }
+        if input.contains("mail") || input.contains("email") { return .mail }
+        if input.contains("facetime") || input.contains("video call") { return .facetime }
         if input.contains("setting") { return .settings }
         if input.contains("browser") || input.contains("safari") || input.contains("web") { return .safari }
         if input.contains("note") { return .notes }
@@ -237,7 +242,7 @@ enum AssistantEngine {
     static func helpText() -> String {
         """
         I can do these things offline:
-        • Open an app: "open settings", "open notes", "open terminal"
+        • Open an app: "open settings", "open phone", "open messages", "open apple intelligence"
         • Appearance: "turn on dark mode", "turn off dark mode"
         • Wallpaper: "change wallpaper", "wallpaper 2"
         • Glass: "more glass", "less glass"
@@ -263,7 +268,7 @@ enum AssistantEngine {
     private static func fallback(for input: String) -> String {
         // A tiny topic map keeps the chat feeling aware without a model.
         if input.contains("hello") || input.contains("hi") || input.contains("hey") {
-            return "Hello. I am NewOS Intelligence. Try \"open settings\" or \"change wallpaper\"."
+            return "Hello. I am Apple Intelligence in NewOS. It is a recreation. Try \"open messages\" or \"change wallpaper\"."
         }
         if input.contains("sad") || input.contains("tired") || input.contains("stress") {
             return "That sounds heavy. Maybe dim the screen, set a 5 minute timer, and breathe for a moment."
