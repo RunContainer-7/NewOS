@@ -41,6 +41,7 @@ struct SettingsAppView: View {
                         profileCard
                             .padding(.top, 18)
                         newOSSection
+                        appleIntelligenceSection
                         privacySection
                         aboutSection
                         footer
@@ -238,6 +239,73 @@ struct SettingsAppView: View {
                        value: os.clockWeightName,
                        chevron: true)
         }
+    }
+
+    // MARK: - Apple Intelligence
+
+    private var appleIntelligenceSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionHeader("Apple Intelligence & Siri")
+
+            card {
+                toggleRow(icon: "sparkles",
+                          tint: Color(red: 0.58, green: 0.40, blue: 0.98),
+                          title: "Apple Intelligence",
+                          isOn: Binding(get: { os.appleIntelligence },
+                                        set: { os.appleIntelligence = $0 }))
+
+                divider
+
+                rowButton(icon: "waveform",
+                          tint: Color(red: 0.42, green: 0.52, blue: 0.98),
+                          title: "Siri",
+                          value: os.appleIntelligence ? "Ready" : "Off",
+                          chevron: true) {
+                    os.appleIntelligence = true
+                    os.activateSiri()
+                }
+
+                divider
+
+                VStack(spacing: 4) {
+                    rowContent(icon: "circle.lefthalf.filled",
+                               tint: Color(red: 0.36, green: 0.46, blue: 0.86),
+                               title: "Liquid Glass",
+                               value: glassLabel,
+                               chevron: false)
+
+                    Slider(value: Binding(get: { os.glassTint },
+                                          set: { os.setGlassTint($0) }),
+                           in: 0...1)
+                        .tint(Color(red: 0.62, green: 0.42, blue: 0.94))
+                        .padding(.horizontal, 14)
+
+                    HStack {
+                        Text("Clear")
+                        Spacer()
+                        Text("Tinted")
+                    }
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 8)
+                }
+
+                divider
+
+                toggleRow(icon: "clock.fill",
+                          tint: Color(red: 0.98, green: 0.58, blue: 0.20),
+                          title: "Compact lock clock",
+                          isOn: Binding(get: { os.smallLockClock },
+                                        set: { os.smallLockClock = $0 }))
+            }
+        }
+    }
+
+    private var glassLabel: String {
+        if os.glassTint < 0.34 { return "Clear" }
+        if os.glassTint < 0.70 { return "Balanced" }
+        return "Tinted"
     }
 
     // MARK: - Privacy
@@ -472,6 +540,10 @@ struct SettingsAppView: View {
         rows.append(("Dark glass", os.isDarkMode ? "On" : "Off"))
         rows.append(("Haptic feedback", os.hapticsEnabled ? "On" : "Off"))
         rows.append(("Clock weight", os.clockWeightName))
+        rows.append(("Apple Intelligence", os.appleIntelligence ? "On" : "Off"))
+        rows.append(("Siri", os.appleIntelligence ? "Ready" : "Off"))
+        rows.append(("Liquid Glass", glassLabel))
+        rows.append(("Compact lock clock", os.smallLockClock ? "On" : "Off"))
         rows.append(("Version", "\(SystemInfo.version) (\(SystemInfo.build))"))
         rows.append(("Model", DeviceInfo.machineName))
         rows.append(("iOS", DeviceInfo.systemName))
