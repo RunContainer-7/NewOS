@@ -29,12 +29,17 @@ struct LockScreenView: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundColor(Color.white.opacity(0.72))
 
-                Text(dateText)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundColor(Color.white.opacity(0.92))
-                    .padding(.top, 5)
+                if os.smallLockClock {
+                    compactClock
+                        .padding(.top, 4)
+                } else {
+                    Text(dateText)
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(Color.white.opacity(0.92))
+                        .padding(.top, 5)
 
-                bigClock
+                    bigClock
+                }
 
                 widgets
                     .padding(.top, 14)
@@ -105,6 +110,33 @@ struct LockScreenView: View {
             }
         }
         .padding(.top, 2)
+    }
+
+    // MARK: - Compact clock (iOS 27)
+
+    /// iOS 27 can move the time next to the date, under the Dynamic Island.
+    private var compactClock: some View {
+        HStack(spacing: 9) {
+            Text(dateText)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(Color.white.opacity(0.92))
+
+            Circle()
+                .fill(Color.white.opacity(0.45))
+                .frame(width: 3, height: 3)
+
+            Text(timeText)
+                .font(.system(size: 22, weight: .semibold).monospacedDigit())
+                .foregroundColor(.white)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .background(
+            Capsule()
+                .fill(.ultraThinMaterial)
+                .environment(\.colorScheme, .dark)
+                .opacity(0.55)
+        )
     }
 
     // MARK: - Widgets
