@@ -47,16 +47,29 @@ struct HomeWidgetsRow: View {
 
                     Spacer(minLength: 0)
 
-                    Text(weather.snapshot.map { "\(Int($0.temperature.rounded()))°" } ?? "—")
-                        .font(.system(size: 36, weight: .light, design: .rounded))
-                        .foregroundColor(.white)
-                        .minimumScaleFactor(0.7)
-                        .lineLimit(1)
+                    if let snapshot = weather.snapshot {
+                        Text("\(Int(snapshot.temperature.rounded()))°")
+                            .font(.system(size: 36, weight: .light, design: .rounded))
+                            .foregroundColor(.white)
+                            .minimumScaleFactor(0.7)
+                            .lineLimit(1)
 
-                    Text(weather.snapshot.map { WeatherCode.text($0.code) } ?? "Tap to open")
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundColor(.white.opacity(0.78))
-                        .lineLimit(1)
+                        Text(WeatherCode.text(snapshot.code))
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundColor(.white.opacity(0.78))
+                            .lineLimit(1)
+                    } else {
+                        Text("Tap for the forecast")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+
+                        Text("Local weather")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundColor(.white.opacity(0.72))
+                            .lineLimit(1)
+                    }
                 }
                 .padding(11)
             }
@@ -65,6 +78,27 @@ struct HomeWidgetsRow: View {
             .overlay(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.42), Color.white.opacity(0.04), Color.white.opacity(0.22)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+                    .allowsHitTesting(false)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(
+                        LinearGradient(colors: [Color.white.opacity(0.14), Color.white.opacity(0.0)],
+                                       startPoint: .top,
+                                       endPoint: .center)
+                    )
+                    .allowsHitTesting(false)
             )
         }
         .buttonStyle(.plain)
@@ -75,7 +109,8 @@ struct HomeWidgetsRow: View {
             os.open(.calendar)
         } label: {
             ZStack(alignment: .topLeading) {
-                Color(white: 0.10)
+                LinearGradient(colors: [Color(white: 0.17), Color(white: 0.07)],
+                               startPoint: .top, endPoint: .bottom)
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
@@ -123,6 +158,27 @@ struct HomeWidgetsRow: View {
             .overlay(
                 RoundedRectangle(cornerRadius: 22, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.8)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.34), Color.white.opacity(0.03), Color.white.opacity(0.16)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+                    .allowsHitTesting(false)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(
+                        LinearGradient(colors: [Color.white.opacity(0.10), Color.white.opacity(0.0)],
+                                       startPoint: .top,
+                                       endPoint: .center)
+                    )
+                    .allowsHitTesting(false)
             )
         }
         .buttonStyle(.plain)
@@ -208,6 +264,15 @@ struct ExtraLargeWeatherWidget: View {
             .overlay(
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .strokeBorder(Color.black.opacity(0.20), lineWidth: 1.8)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(
+                        LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0.0)],
+                                       startPoint: .top,
+                                       endPoint: .center)
+                    )
+                    .allowsHitTesting(false)
             )
         }
         .buttonStyle(.plain)

@@ -15,8 +15,8 @@ struct HomeScreenView: View {
     private let iconSize: CGFloat = 64
     private let pageCount = 3
 
-    private var pageOneApps: [NewOSAppID] { Array(NewOSAppID.library.prefix(12)) }
-    private var pageTwoApps: [NewOSAppID] { Array(NewOSAppID.library.dropFirst(12)) }
+    private var pageOneApps: [NewOSAppID] { Array(NewOSAppID.library.prefix(16)) }
+    private var pageTwoApps: [NewOSAppID] { Array(NewOSAppID.library.dropFirst(16)) }
 
     var body: some View {
         GeometryReader { geo in
@@ -106,9 +106,12 @@ struct HomeScreenView: View {
     // MARK: - Page one
 
     private func pageOne(compact: Bool) -> some View {
-        VStack(spacing: compact ? 12 : 16) {
+        // A medium widget plus four rows of icons, like iPhone 16 Pro.
+        // Short screens keep three rows so nothing clips.
+        let apps = compact ? Array(pageOneApps.prefix(12)) : pageOneApps
+        return VStack(spacing: compact ? 12 : 18) {
             HomeWidgetsRow(compact: compact)
-            appGrid(pageOneApps, compact: compact)
+            appGrid(apps, compact: compact)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 4)
@@ -365,6 +368,7 @@ struct HomeScreenView: View {
 
 // MARK: - App Library categories
 
+/// One App Library group: a name and the apps inside it.
 struct AppCategory: Identifiable {
     let id: String
     let title: String
@@ -391,6 +395,7 @@ struct AppCategory: Identifiable {
 
 // MARK: - Button style
 
+/// A small press scale that suits icon buttons.
 struct IconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -402,6 +407,7 @@ struct IconButtonStyle: ButtonStyle {
 
 // MARK: - Progress bar
 
+/// A thin progress bar, shared by Safari and other apps.
 struct GlassProgressBar: View {
     @Environment(\.glassDarkMode) private var darkMode
 

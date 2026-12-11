@@ -109,7 +109,7 @@ struct ControlCenterView: View {
     private var connectivityModule: some View {
         CCModule {
             VStack(spacing: 8) {
-                HStack(spacing: 8) {
+                                HStack(spacing: 8) {
                     CCConnectivityCircle(symbol: "airplane") {
                         openSettings()
                     }
@@ -200,7 +200,7 @@ struct ControlCenterView: View {
         }
     }
 
-    // MARK: - AirPlay
+    // MARK: - Mirroring
 
     /// The real AirPlay route picker. It lists the devices that iOS reports.
     private var mirroringPill: some View {
@@ -263,16 +263,41 @@ private struct CCConnectivityCircle: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 19, weight: .semibold))
-                .foregroundColor(Color.white.opacity(0.9))
-                .frame(width: 52, height: 52)
-                .background(
-                    Circle()
-                        .fill(Color.white.opacity(0.14))
-                )
+            Group {
+                if symbol == "bluetooth" {
+                    BluetoothRune()
+                        .stroke(Color.white.opacity(0.9),
+                                style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                        .frame(width: 16, height: 25)
+                } else {
+                    Image(systemName: symbol)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundColor(Color.white.opacity(0.9))
+                }
+            }
+            .frame(width: 52, height: 52)
+            .background(
+                Circle()
+                    .fill(Color.white.opacity(0.14))
+            )
         }
         .buttonStyle(IconButtonStyle())
+    }
+}
+
+/// SF Symbols has no Bluetooth mark on iOS 15, so draw the rune by hand.
+private struct BluetoothRune: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX + w * 0.18, y: rect.minY + h * 0.26))
+        path.addLine(to: CGPoint(x: rect.minX + w * 0.82, y: rect.minY + h * 0.68))
+        path.addLine(to: CGPoint(x: rect.minX + w * 0.50, y: rect.minY + h * 0.94))
+        path.addLine(to: CGPoint(x: rect.minX + w * 0.50, y: rect.minY + h * 0.06))
+        path.addLine(to: CGPoint(x: rect.minX + w * 0.82, y: rect.minY + h * 0.32))
+        path.addLine(to: CGPoint(x: rect.minX + w * 0.18, y: rect.minY + h * 0.74))
+        return path
     }
 }
 
