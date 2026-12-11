@@ -27,6 +27,13 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Stamp the build number
+        run: |
+          BUILD="$GITHUB_RUN_NUMBER"
+          sed -i '' "s/CURRENT_PROJECT_VERSION: \"[0-9]*\"/CURRENT_PROJECT_VERSION: \"$BUILD\"/" project.yml
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" Support/Info.plist || true
+          grep -n "CURRENT_PROJECT_VERSION" project.yml
+
       - name: Generate the Xcode project
         run: xcodegen generate
 
@@ -56,9 +63,9 @@ jobs:
           xcrun simctl install "$DEVICE" build-sim/Build/Products/Debug-iphonesimulator/NewOS.app
           xcrun simctl privacy "$DEVICE" grant location com.example.NewOS || true
           INDEX=1
-          for STEP in home photos settings cc weather; do
+          for STEP in home photos settings cc weather ai; do
             xcrun simctl launch "$DEVICE" com.example.NewOS --smoke-step "$STEP"
-            sleep 6
+            sleep 7
             xcrun simctl io "$DEVICE" screenshot --type=jpeg "/tmp/newos-$INDEX-$STEP.jpg"
             xcrun simctl terminate "$DEVICE" com.example.NewOS || true
             INDEX=$((INDEX + 1))
@@ -127,6 +134,6 @@ jobs:
         with:
           tag_name: v27.0-unsigned
           name: NewOS 27.0 - unsigned IPA
-          body: Unsigned IPA for iOS 15.0 and later. Sign it before you install it.
+          body: Unsigned IPA for iOS 15.0 and later. Build ${{ github.run_number }}. Sign it before you install it.
           files: NewOS-unsigned.ipa
           make_latest: true

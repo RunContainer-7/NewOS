@@ -3,9 +3,7 @@ import Foundation
 /// A guided walk through the main screens. It runs only when the app is
 /// launched with a smoke argument, so normal use never sees it.
 ///
-/// `--smoke-step home|photos|settings|cc|weather` opens one screen at once.
-/// One screen per launch keeps the simulator screenshots in step, because a
-/// screenshot can take several seconds to capture.
+/// `--smoke-step home|photos|settings|cc|weather|ai` opens one screen at once.
 enum SmokeTour {
     static func startIfNeeded(_ os: NewOSState) {
         let arguments = ProcessInfo.processInfo.arguments
@@ -24,6 +22,13 @@ enum SmokeTour {
             os.setControlCenter(true)
         case "weather":
             os.open(.weather)
+        case "ai":
+            os.open(.appleIntelligence)
+        case "switcher":
+            os.open(.settings)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                os.setAppSwitcher(true)
+            }
         default:
             break
         }
