@@ -21,9 +21,7 @@ struct WeatherAppView: View {
                     } else if let error = store.error {
                         errorView(error)
                     } else {
-                        ProgressView()
-                            .tint(.white)
-                            .padding(.top, 90)
+                        locationView
                     }
                 }
                 .padding(.bottom, 40)
@@ -31,6 +29,46 @@ struct WeatherAppView: View {
         }
         .environment(\.colorScheme, .dark)
         .onAppear { store.load() }
+    }
+
+    /// Shown until the first snapshot arrives. It explains the permission
+    /// instead of leaving the screen on an endless spinner.
+    private var locationView: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "location.circle.fill")
+                .font(.system(size: 46, weight: .light))
+                .foregroundColor(.white.opacity(0.9))
+
+            Text("Local weather")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundColor(.white)
+
+            Text("Weather uses your location to show the forecast.\nYour location stays on this phone.")
+                .font(.system(size: 14))
+                .foregroundColor(.white.opacity(0.72))
+                .multilineTextAlignment(.center)
+                .lineSpacing(2)
+
+            Button {
+                store.load()
+            } label: {
+                Text("Use My Location")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(.black.opacity(0.85))
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 11)
+                    .background(Capsule().fill(Color.white.opacity(0.92)))
+            }
+            .buttonStyle(IconButtonStyle())
+
+            if store.isLoading {
+                ProgressView()
+                    .tint(.white)
+                    .padding(.top, 2)
+            }
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 84)
     }
 
     private var background: some View {
