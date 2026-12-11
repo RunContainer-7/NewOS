@@ -159,7 +159,7 @@ struct SettingsAppView: View {
                 VStack(spacing: 6) {
                     rowContent(icon: "sparkles",
                                tint: Color(red: 0.62, green: 0.42, blue: 0.94),
-                               title: "Glass intensity",
+                               title: "Glass depth",
                                value: String(format: "%.2fx", os.glassIntensity),
                                chevron: false)
                     Slider(value: Binding(get: { os.glassIntensity },
@@ -169,6 +169,40 @@ struct SettingsAppView: View {
                         .padding(.horizontal, 14)
                         .padding(.bottom, 10)
                 }
+
+                divider
+
+                VStack(spacing: 4) {
+                    rowContent(icon: "circle.lefthalf.filled",
+                               tint: Color(red: 0.36, green: 0.46, blue: 0.86),
+                               title: "Liquid Glass",
+                               value: glassLabel,
+                               chevron: false)
+
+                    Slider(value: Binding(get: { os.glassTint },
+                                          set: { os.setGlassTint($0) }),
+                           in: 0...1)
+                        .tint(Color(red: 0.62, green: 0.42, blue: 0.94))
+                        .padding(.horizontal, 14)
+
+                    HStack {
+                        Text("Clear")
+                        Spacer()
+                        Text("Tinted")
+                    }
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(.secondary)
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 8)
+                }
+
+                divider
+
+                toggleRow(icon: "clock.fill",
+                          tint: Color(red: 0.98, green: 0.58, blue: 0.20),
+                          title: "Compact lock clock",
+                          isOn: Binding(get: { os.smallLockClock },
+                                        set: { os.smallLockClock = $0 }))
 
                 divider
 
@@ -264,40 +298,6 @@ struct SettingsAppView: View {
                     os.appleIntelligence = true
                     os.activateSiri()
                 }
-
-                divider
-
-                VStack(spacing: 4) {
-                    rowContent(icon: "circle.lefthalf.filled",
-                               tint: Color(red: 0.36, green: 0.46, blue: 0.86),
-                               title: "Liquid Glass",
-                               value: glassLabel,
-                               chevron: false)
-
-                    Slider(value: Binding(get: { os.glassTint },
-                                          set: { os.setGlassTint($0) }),
-                           in: 0...1)
-                        .tint(Color(red: 0.62, green: 0.42, blue: 0.94))
-                        .padding(.horizontal, 14)
-
-                    HStack {
-                        Text("Clear")
-                        Spacer()
-                        Text("Tinted")
-                    }
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(.secondary)
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 8)
-                }
-
-                divider
-
-                toggleRow(icon: "clock.fill",
-                          tint: Color(red: 0.98, green: 0.58, blue: 0.20),
-                          title: "Compact lock clock",
-                          isOn: Binding(get: { os.smallLockClock },
-                                        set: { os.smallLockClock = $0 }))
             }
         }
     }
@@ -536,7 +536,7 @@ struct SettingsAppView: View {
     private var searchRows: [(String, String)] {
         var rows: [(String, String)] = permissions.map { ($0.title, $0.state) }
         rows.append(("Wallpaper", os.wallpaperStyle.name))
-        rows.append(("Glass intensity", String(format: "%.2fx", os.glassIntensity)))
+        rows.append(("Glass depth", String(format: "%.2fx", os.glassIntensity)))
         rows.append(("Dark glass", os.isDarkMode ? "On" : "Off"))
         rows.append(("Haptic feedback", os.hapticsEnabled ? "On" : "Off"))
         rows.append(("Clock weight", os.clockWeightName))
