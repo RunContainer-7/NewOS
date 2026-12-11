@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Composes the whole simulated OS: wallpaper, lock screen, Home Screen,
-/// apps, Control Center, Siri, plus the system chrome and gestures.
+/// apps, Control Center, the app switcher, Siri, plus the system chrome.
 struct RootView: View {
     @EnvironmentObject private var os: NewOSState
     @StateObject private var musicStore = MusicStore()
@@ -22,6 +22,12 @@ struct RootView: View {
                     .zIndex(3)
             }
 
+            if os.isAppSwitcherOpen {
+                AppSwitcherView()
+                    .transition(.opacity)
+                    .zIndex(3)
+            }
+
             if os.isSiriActive {
                 SiriAIOverlayView()
                     .transition(.opacity)
@@ -31,6 +37,7 @@ struct RootView: View {
         .environmentObject(musicStore)
         .environment(\.glassDarkMode, os.isDarkMode)
         .environment(\.glassIntensity, os.glassIntensity)
+        .environment(\.glassTint, os.glassTint)
         .preferredColorScheme(os.isDarkMode ? .dark : .light)
         .edgesIgnoringSafeArea(.all)
         .onAppear { SmokeTour.startIfNeeded(os) }
@@ -59,6 +66,16 @@ struct RootView: View {
     @ViewBuilder
     private var appLayer: some View {
         switch os.activeApp {
+        case .phone:
+            PhoneAppView()
+        case .messages:
+            MessagesAppView()
+        case .mail:
+            MailAppView()
+        case .facetime:
+            FaceTimeAppView()
+        case .appleIntelligence:
+            AppleIntelligenceAppView()
         case .settings:
             SettingsAppView()
         case .safari:
@@ -106,7 +123,6 @@ struct RootView: View {
 
     // MARK: - System chrome
 
-    /// The status bar and the Dynamic Island.
     private var chrome: some View {
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
@@ -118,8 +134,8 @@ struct RootView: View {
             IOSDynamicIsland()
                 .padding(.top, 10)
         }
-        .opacity(os.isControlCenterOpen || os.isSiriActive ? 0 : 1)
-        .allowsHitTesting(!os.isControlCenterOpen && !os.isSiriActive)
+        .opacity(os.isControlCenterOpen || os.isSiriActive || os.isAppSwitcherOpen ? 0 : 1)
+        .allowsHitTesting(!os.isControlCenterOpen && !os.isSiriActive && !os.isAppSwitcherOpen)
         .zIndex(2)
     }
 
@@ -127,7 +143,7 @@ struct RootView: View {
 
     @ViewBuilder
     private var cornerSwipeZone: some View {
-        if !os.isLocked && !os.isSiriActive && !os.isControlCenterOpen {
+        if !os.isLocked && !os.isSiriActive && !os.isControlCenterOpen && !os.isAppSwitcherOpen {
             VStack {
                 HStack {
                     Spacer()
@@ -146,7 +162,7 @@ struct RootView: View {
 
     @ViewBuilder
     private var homeIndicator: some View {
-        if !os.isControlCenterOpen && !os.isSiriActive {
+        if !os.isControlCenterOpen && !os.isSiriActive && !os.isAppSwitcherOpen {
             VStack {
                 Spacer()
                 HomeIndicatorBar()
@@ -159,8 +175,6 @@ struct RootView: View {
 
 // MARK: - Corner swipe catcher
 
-/// A transparent strip in the top-right corner. A short downward drag
-/// opens Control Center, like the real OS.
 struct CornerSwipeCatcher: View {
     var onPull: () -> Void
 
@@ -192,14 +206,16 @@ struct CornerSwipeCatcher: View {
 
 // MARK: - Home indicator
 
-/// The bar at the bottom of the screen.
 /// Swipe up to unlock, leave an app or close Control Center.
+/// Swipe up and hold to open the app switcher.
 /// Long press to talk to the assistant.
 struct HomeIndicatorBar: View {
     @EnvironmentObject private var os: NewOSState
     @Environment(\.glassDarkMode) private var darkMode
 
     @State private var lift: CGFloat = 0
+    @State private var holdTask: DispatchWorkItem?
+    @State private var openedSwitcher = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -212,10 +228,19 @@ struct HomeIndicatorBar: View {
                     DragGesture(minimumDistance: 6)
                         .onChanged { value in
                             lift = min(0, value.translation.height)
+                            if value.translation.height < -42, holdTask == nil, !os.isLocked {
+                                scheduleSwitcher()
+                            }
                         }
                         .onEnded { value in
+                            holdTask?.cancel()
+                            holdTask = nil
                             let travelled = value.translation.height
                             withAnimation(NewOSTheme.springy) { lift = 0 }
+                            if openedSwitcher {
+                                openedSwitcher = false
+                                return
+                            }
                             if travelled < -34 {
                                 if os.isLocked {
                                     os.unlock()
@@ -226,7 +251,7 @@ struct HomeIndicatorBar: View {
                         }
                 )
                 .onLongPressGesture(minimumDuration: 0.45) {
-                    if !os.isLocked {
+                    if !os.isLocked && !os.isControlCenterOpen {
                         os.activateSiri()
                     }
                 }
@@ -236,5 +261,16 @@ struct HomeIndicatorBar: View {
                 .contentShape(Rectangle())
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// Swipe up and hold: iOS opens the app switcher after a short moment.
+    private func scheduleSwitcher() {
+        let task = DispatchWorkItem {
+            guard !os.isLocked else { return }
+            openedSwitcher = true
+            os.setAppSwitcher(true)
+        }
+        holdTask = task
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.38, execute: task)
     }
 }
