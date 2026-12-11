@@ -7,6 +7,11 @@ import Combine
 /// Every app that NewOS can show. `.none` means "no app is open".
 enum NewOSAppID: String, CaseIterable, Identifiable {
     case none
+    case phone
+    case messages
+    case mail
+    case facetime
+    case appleIntelligence
     case settings
     case safari
     case calculator
@@ -31,17 +36,34 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// Apps shown in the Home Screen grid, in this order.
-    static let library: [NewOSAppID] = [.weather, .clock, .calendar, .reminders,
-                                        .health, .compass, .stocks, .notes,
-                                        .calculator, .maps, .files, .voiceMemos,
-                                        .contacts, .shortcuts, .terminal, .settings]
+    static let library: [NewOSAppID] = [.phone, .messages, .mail, .facetime,
+                                        .contacts, .calendar, .notes, .reminders,
+                                        .weather, .maps, .health, .stocks,
+                                        .compass, .clock, .calculator, .files,
+                                        .voiceMemos, .shortcuts, .terminal,
+                                        .appleIntelligence, .settings]
 
     /// Apps shown in the floating dock by default.
     static let defaultDock: [NewOSAppID] = [.safari, .photos, .camera, .music]
 
+    /// The App Library shows every app, including the dock apps.
+    static var allApps: [NewOSAppID] {
+        var seen = Set<String>()
+        return (library + defaultDock).filter { app in
+            guard !seen.contains(app.rawValue) else { return false }
+            seen.insert(app.rawValue)
+            return true
+        }
+    }
+
     var title: String {
         switch self {
         case .none: return "Home"
+        case .phone: return "Phone"
+        case .messages: return "Messages"
+        case .mail: return "Mail"
+        case .facetime: return "FaceTime"
+        case .appleIntelligence: return "Apple Intelligence"
         case .settings: return "Settings"
         case .safari: return "Safari"
         case .calculator: return "Calculator"
@@ -65,10 +87,20 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Short title for the Home Screen and the App Library.
+    var shortTitle: String {
+        self == .appleIntelligence ? "Intelligence" : title
+    }
+
     /// SF Symbols that exist on iOS 15.
     var symbolName: String {
         switch self {
         case .none: return "house.fill"
+        case .phone: return "phone.fill"
+        case .messages: return "message.fill"
+        case .mail: return "envelope.fill"
+        case .facetime: return "video.fill"
+        case .appleIntelligence: return "sparkles"
         case .settings: return "gearshape.fill"
         case .safari: return "safari"
         case .calculator: return "plus.forwardslash.minus"
@@ -97,6 +129,16 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
         switch self {
         case .none:
             return [Color(white: 0.35), Color(white: 0.15)]
+        case .phone:
+            return [Color(red: 0.36, green: 0.86, blue: 0.36), Color(red: 0.10, green: 0.66, blue: 0.22)]
+        case .messages:
+            return [Color(red: 0.38, green: 0.90, blue: 0.38), Color(red: 0.12, green: 0.68, blue: 0.24)]
+        case .mail:
+            return [Color(red: 0.32, green: 0.66, blue: 1.00), Color(red: 0.06, green: 0.36, blue: 0.94)]
+        case .facetime:
+            return [Color(red: 0.34, green: 0.86, blue: 0.42), Color(red: 0.08, green: 0.62, blue: 0.28)]
+        case .appleIntelligence:
+            return [Color(white: 0.10), Color(white: 0.02)]
         case .settings:
             return [Color(red: 0.55, green: 0.57, blue: 0.62), Color(red: 0.28, green: 0.30, blue: 0.35)]
         case .safari:
@@ -142,6 +184,11 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
 
     var accentColor: Color {
         switch self {
+        case .phone: return Color(red: 0.20, green: 0.80, blue: 0.30)
+        case .messages: return Color(red: 0.20, green: 0.82, blue: 0.32)
+        case .mail: return Color(red: 0.20, green: 0.52, blue: 1.00)
+        case .facetime: return Color(red: 0.20, green: 0.80, blue: 0.36)
+        case .appleIntelligence: return Color(red: 0.62, green: 0.60, blue: 1.00)
         case .terminal: return Color(red: 0.32, green: 0.95, blue: 0.55)
         case .notes: return Color(red: 1.00, green: 0.80, blue: 0.25)
         case .camera: return Color(red: 0.85, green: 0.87, blue: 0.92)
@@ -169,7 +216,6 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
 
 // MARK: - Assistant actions
 
-/// A command that the offline assistant can ask NewOS to run.
 enum AssistantAction: Equatable {
     case openApp(NewOSAppID)
     case goHome
@@ -188,8 +234,6 @@ enum AssistantAction: Equatable {
 
 // MARK: - OS state
 
-/// The facade for the simulated OS. The work lives in focused stores:
-/// `SystemState`, `TimerState`, `NotificationState` and `DockState`.
 final class NewOSState: ObservableObject {
     let system = SystemState()
     let clock = ClockState()
@@ -233,6 +277,13 @@ final class NewOSState: ObservableObject {
         set { system.isSiriActive = newValue }
     }
 
+    var isAppSwitcherOpen: Bool {
+        get { system.isAppSwitcherOpen }
+        set { system.isAppSwitcherOpen = newValue }
+    }
+
+    var recents: [NewOSAppID] { system.recents }
+
     var activeApp: NewOSAppID {
         get { system.activeApp }
         set { system.activeApp = newValue }
@@ -253,6 +304,11 @@ final class NewOSState: ObservableObject {
         set { system.glassIntensity = newValue }
     }
 
+    var glassTint: Double {
+        get { system.glassTint }
+        set { system.glassTint = newValue }
+    }
+
     var isDarkMode: Bool {
         get { system.isDarkMode }
         set { system.isDarkMode = newValue }
@@ -271,6 +327,16 @@ final class NewOSState: ObservableObject {
     var clockWeightIndex: Int {
         get { system.clockWeightIndex }
         set { system.clockWeightIndex = newValue }
+    }
+
+    var smallLockClock: Bool {
+        get { system.smallLockClock }
+        set { system.smallLockClock = newValue }
+    }
+
+    var appleIntelligence: Bool {
+        get { system.appleIntelligence }
+        set { system.appleIntelligence = newValue }
     }
 
     var assistantStatus: String {
@@ -307,12 +373,15 @@ final class NewOSState: ObservableObject {
     func lock() { system.lock() }
     func open(_ app: NewOSAppID) { system.open(app) }
     func goHome() { system.goHome() }
+    func closeRecent(_ app: NewOSAppID) { system.closeRecent(app) }
+    func setAppSwitcher(_ open: Bool) { system.setAppSwitcher(open) }
     func setControlCenter(_ open: Bool) { system.setControlCenter(open) }
     func activateSiri() { system.activateSiri() }
     func deactivateSiri() { system.deactivateSiri() }
     func nextWallpaper() { system.nextWallpaper() }
     func setWallpaper(_ index: Int) { system.setWallpaper(index) }
     func setGlassIntensity(_ value: Double) { system.setGlassIntensity(value) }
+    func setGlassTint(_ value: Double) { system.setGlassTint(value) }
     func cycleClockWeight() { system.cycleClockWeight() }
     func toggleDarkMode() { system.toggleDarkMode() }
     func toggleFlashlight() { system.toggleFlashlight() }
@@ -325,7 +394,6 @@ final class NewOSState: ObservableObject {
 
     // MARK: Assistant
 
-    /// Runs one command from the offline assistant.
     @discardableResult
     func apply(_ action: AssistantAction) -> String {
         switch action {
