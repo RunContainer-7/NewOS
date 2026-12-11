@@ -8,19 +8,23 @@ final class SystemState: ObservableObject {
     @Published var isLocked = true
     @Published var isControlCenterOpen = false
     @Published var isSiriActive = false
+    @Published var isAppSwitcherOpen = false
     @Published var activeApp: NewOSAppID = .none
+    @Published var recents: [NewOSAppID] = []
     @Published var wallpaperIndex = 0
-    /// Starts from the real screen brightness, so the slider matches the device.
-    @Published var brightness: Double = min(1.0, max(0.05, Double(UIScreen.main.brightness))) {
+    @Published var brightness = 0.82 {
         didSet {
             UIScreen.main.brightness = CGFloat(max(0.05, min(1, brightness)))
         }
     }
     @Published var glassIntensity = 1.0
+    @Published var glassTint = 0.28
     @Published var isDarkMode = true
     @Published var isFlashlightOn = false
     @Published var isIslandExpanded = false
     @Published var clockWeightIndex = 2
+    @Published var smallLockClock = false
+    @Published var appleIntelligence = true
     @Published var assistantStatus = "Ask me anything, on device."
     @Published var batteryLevel = 0.0
     @Published var hasBatteryReading = false
@@ -83,6 +87,7 @@ final class SystemState: ObservableObject {
         activeApp = .none
         isControlCenterOpen = false
         isSiriActive = false
+        isAppSwitcherOpen = false
         isIslandExpanded = false
         isLocked = true
         Haptics.impact(.light, enabled: hapticsEnabled)
@@ -94,7 +99,11 @@ final class SystemState: ObservableObject {
         guard app != .none else { return }
         isLocked = false
         isControlCenterOpen = false
+        isAppSwitcherOpen = false
         isIslandExpanded = false
+        recents.removeAll { $0 == app }
+        recents.insert(app, at: 0)
+        if recents.count > 6 { recents.removeLast() }
         withAnimation(NewOSTheme.appOpen) {
             activeApp = app
         }
@@ -104,8 +113,30 @@ final class SystemState: ObservableObject {
     func goHome() {
         withAnimation(NewOSTheme.appClose) {
             activeApp = .none
+            isAppSwitcherOpen = false
         }
         Haptics.selection(enabled: hapticsEnabled)
+    }
+
+    func closeRecent(_ app: NewOSAppID) {
+        recents.removeAll { $0 == app }
+        if activeApp == app { activeApp = .none }
+        Haptics.impact(.light, enabled: hapticsEnabled)
+    }
+
+    // MARK: App switcher
+
+    func setAppSwitcher(_ open: Bool) {
+        guard !isLocked else { return }
+        withAnimation(NewOSTheme.panel) {
+            isAppSwitcherOpen = open
+            if open {
+                isControlCenterOpen = false
+                isSiriActive = false
+                isIslandExpanded = false
+            }
+        }
+        Haptics.impact(.light, enabled: hapticsEnabled)
     }
 
     // MARK: Control Center
@@ -113,7 +144,10 @@ final class SystemState: ObservableObject {
     func setControlCenter(_ open: Bool) {
         withAnimation(NewOSTheme.panel) {
             isControlCenterOpen = open
-            if open { isIslandExpanded = false }
+            if open {
+                isIslandExpanded = false
+                isAppSwitcherOpen = false
+            }
         }
         Haptics.impact(.light, enabled: hapticsEnabled)
     }
@@ -125,6 +159,7 @@ final class SystemState: ObservableObject {
             isSiriActive = true
             isControlCenterOpen = false
             isIslandExpanded = false
+            isAppSwitcherOpen = false
         }
         assistantStatus = "Ready for a command."
         Haptics.impact(.medium, enabled: hapticsEnabled)
@@ -150,6 +185,10 @@ final class SystemState: ObservableObject {
 
     func setGlassIntensity(_ value: Double) {
         glassIntensity = max(0.5, min(1.5, value))
+    }
+
+    func setGlassTint(_ value: Double) {
+        glassTint = max(0, min(1, value))
     }
 
     func cycleClockWeight() {
@@ -184,7 +223,6 @@ final class SystemState: ObservableObject {
         let realBattery = UIDevice.current.batteryLevel
         guard realBattery >= 0 else { return }
         let level = Double(realBattery)
-        // Publish only a real change, so the app does not refresh every second.
         if level != batteryLevel { batteryLevel = level }
         if !hasBatteryReading { hasBatteryReading = true }
     }
