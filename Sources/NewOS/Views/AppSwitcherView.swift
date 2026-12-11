@@ -31,10 +31,6 @@ struct AppSwitcherView: View {
                     .padding(.vertical, 10)
                 }
 
-                Text("Swipe up a card to close it")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.white.opacity(0.55))
-
                 Spacer(minLength: 40)
             }
             .offset(y: dragUp)
@@ -72,7 +68,7 @@ struct AppSwitcherView: View {
                         .padding(.vertical, 8)
                         .background(Capsule().fill(Color.black.opacity(0.28)))
                 }
-                .frame(width: 148, height: 300)
+                .frame(width: 170, height: 330)
                 .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 30, style: .continuous)
