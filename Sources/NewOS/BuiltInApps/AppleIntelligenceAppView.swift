@@ -197,13 +197,13 @@ struct AppleIntelligenceAppView: View {
             case "Rewrite":
                 let sentences = writingText
                     .split(separator: ".", omittingEmptySubsequences: true)
-                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).capitalized }
+                    .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines).capitalized }
                 writingResult = sentences.joined(separator: ". ") + "."
             default:
                 let first = writingText
                     .split(separator: ".", omittingEmptySubsequences: true)
                     .first
-                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) } ?? writingText
+                    .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) } ?? writingText
                 let words = writingText.split(separator: " ").count
                 writingResult = "\(first). That is the main point. \(words) words in total."
             }
