@@ -27,7 +27,6 @@ struct NewOSAppIcon: View {
                         )
                 )
                 .overlay(
-                    // Glass sheen across the top third.
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .fill(
                             LinearGradient(
@@ -39,6 +38,24 @@ struct NewOSAppIcon: View {
                         .blendMode(.plusLighter)
                         .allowsHitTesting(false)
                 )
+                .overlay(
+                    // iOS 27 highlights sit at the top and the bottom edge.
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: Color.white.opacity(0.0), location: 0.0),
+                                    .init(color: Color.white.opacity(0.0), location: 0.52),
+                                    .init(color: Color.white.opacity(0.34), location: 0.86),
+                                    .init(color: Color.white.opacity(0.0), location: 1.0)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: max(0.8, size * 0.018)
+                        )
+                        .allowsHitTesting(false)
+                )
                 .shadow(color: Color.black.opacity(0.30), radius: size * 0.10, x: 0, y: size * 0.045)
         }
         .frame(width: size, height: size)
@@ -47,6 +64,11 @@ struct NewOSAppIcon: View {
     @ViewBuilder
     private var art: some View {
         switch app {
+        case .phone: PhoneIconArt()
+        case .messages: MessagesIconArt()
+        case .mail: MailIconArt()
+        case .facetime: FaceTimeIconArt()
+        case .appleIntelligence: IntelligenceIconArt()
         case .safari: SafariIconArt()
         case .photos: PhotosIconArt()
         case .camera: CameraIconArt()
@@ -68,6 +90,104 @@ struct NewOSAppIcon: View {
         case .compass: CompassIconArt()
         case .stocks: StocksIconArt()
         case .none: Color.clear
+        }
+    }
+}
+
+// MARK: - Phone
+
+private struct PhoneIconArt: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.38, green: 0.88, blue: 0.36),
+                                    Color(red: 0.08, green: 0.62, blue: 0.20)],
+                           startPoint: .top, endPoint: .bottom)
+
+            Image(systemName: "phone.fill")
+                .font(.system(size: 52, weight: .medium))
+                .foregroundColor(.white)
+                .shadow(color: Color.black.opacity(0.16), radius: 1.5, y: 1)
+        }
+    }
+}
+
+// MARK: - Messages
+
+private struct MessagesIconArt: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.40, green: 0.92, blue: 0.40),
+                                    Color(red: 0.10, green: 0.66, blue: 0.22)],
+                           startPoint: .top, endPoint: .bottom)
+
+            Image(systemName: "bubble.left.and.bubble.right.fill")
+                .font(.system(size: 44, weight: .regular))
+                .foregroundColor(.white)
+                .shadow(color: Color.black.opacity(0.16), radius: 1.5, y: 1)
+        }
+    }
+}
+
+// MARK: - Mail
+
+private struct MailIconArt: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.34, green: 0.68, blue: 1.00),
+                                    Color(red: 0.04, green: 0.34, blue: 0.92)],
+                           startPoint: .top, endPoint: .bottom)
+
+            Image(systemName: "envelope.fill")
+                .font(.system(size: 46, weight: .regular))
+                .foregroundColor(.white)
+                .shadow(color: Color.black.opacity(0.14), radius: 1.5, y: 1)
+        }
+    }
+}
+
+// MARK: - FaceTime
+
+private struct FaceTimeIconArt: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.36, green: 0.88, blue: 0.42),
+                                    Color(red: 0.06, green: 0.60, blue: 0.26)],
+                           startPoint: .top, endPoint: .bottom)
+
+            Image(systemName: "video.fill")
+                .font(.system(size: 46, weight: .regular))
+                .foregroundColor(.white)
+                .shadow(color: Color.black.opacity(0.16), radius: 1.5, y: 1)
+        }
+    }
+}
+
+// MARK: - Apple Intelligence
+
+private struct IntelligenceIconArt: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(white: 0.12), Color(white: 0.01)],
+                           startPoint: .top, endPoint: .bottom)
+
+            Circle()
+                .fill(NewOSTheme.siriGradient)
+                .frame(width: 74, height: 74)
+                .blur(radius: 8)
+                .opacity(0.85)
+
+            Circle()
+                .fill(NewOSTheme.siriGradient)
+                .frame(width: 58, height: 58)
+
+            Circle()
+                .fill(Color(white: 0.05))
+                .frame(width: 44, height: 44)
+
+            Image(systemName: "sparkles")
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundColor(.white)
+                .shadow(color: Color.black.opacity(0.3), radius: 2, y: 1)
         }
     }
 }
