@@ -112,7 +112,7 @@ struct ControlCenterView: View {
         ZStack {
             MeshWallpaperView(style: os.wallpaperStyle, animationEnabled: false)
                 .blur(radius: 38, opaque: true)
-            Color.black.opacity(0.36)
+            Color.black.opacity(0.50)
         }
         .ignoresSafeArea()
     }

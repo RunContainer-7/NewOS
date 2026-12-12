@@ -20,15 +20,15 @@ struct WallpaperStyle: Identifiable, Equatable {
             id: 3,
             name: "Sky Glass",
             colors: [
-                Color(red: 0.10, green: 0.34, blue: 0.84),
-                Color(red: 0.08, green: 0.56, blue: 0.78),
-                Color(red: 0.03, green: 0.28, blue: 0.60)
+                Color(red: 0.16, green: 0.38, blue: 0.88),
+                Color(red: 0.10, green: 0.64, blue: 0.76),
+                Color(red: 0.03, green: 0.30, blue: 0.62)
             ],
             glowColors: [
-                Color(red: 0.88, green: 1.00, blue: 1.00),
-                Color(red: 0.34, green: 0.90, blue: 0.98),
-                Color(red: 0.12, green: 0.44, blue: 1.00),
-                Color(red: 0.58, green: 1.00, blue: 0.90)
+                Color(red: 0.92, green: 1.00, blue: 1.00),
+                Color(red: 0.32, green: 0.92, blue: 0.94),
+                Color(red: 0.16, green: 0.50, blue: 1.00),
+                Color(red: 0.62, green: 1.00, blue: 0.94)
             ],
             accent: Color(red: 0.48, green: 0.96, blue: 1.00)
         ),
@@ -123,10 +123,10 @@ struct MeshWallpaperView: View {
 
                 // Layer 3: a bright soft core, like light behind glass.
                 RadialGradient(
-                    colors: [Color.white.opacity(0.16), Color.white.opacity(0.0)],
-                    center: UnitPoint(x: 0.5 + drift * 0.06, y: 0.34),
+                    colors: [Color.white.opacity(0.24), Color.white.opacity(0.0)],
+                    center: UnitPoint(x: 0.5 + drift * 0.06, y: 0.38),
                     startRadius: 0,
-                    endRadius: shortSide * 0.75
+                    endRadius: shortSide * 0.78
                 )
                 .blendMode(.plusLighter)
 

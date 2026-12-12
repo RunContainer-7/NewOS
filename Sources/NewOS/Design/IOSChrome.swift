@@ -44,6 +44,7 @@ struct IOSStatusBar: View {
             }
         }
         .foregroundColor(tint)
+        .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
         .padding(.horizontal, 26)
         .frame(height: 28)
         .padding(.top, 6)
@@ -107,9 +108,11 @@ struct IOSHomeIndicator: View {
 
 // MARK: - Search pill
 
-/// The small "Search" pill that sits under the dock in iOS 16 and later.
+/// The small "Search" pill that sits above the dock on the Home Screen.
 struct IOSSearchPill: View {
     var action: () -> Void
+
+    private let ink = Color(red: 0.11, green: 0.15, blue: 0.24)
 
     var body: some View {
         Button(action: action) {
@@ -119,19 +122,19 @@ struct IOSSearchPill: View {
                 Text("Search")
                     .font(.system(size: 15, weight: .medium))
             }
-            .foregroundColor(.white)
+            .foregroundColor(ink)
             .padding(.horizontal, 16)
             .frame(height: 36)
             .background(
                 Capsule()
                     .fill(.ultraThinMaterial)
-                    .environment(\.colorScheme, .dark)
+                    .environment(\.colorScheme, .light)
             )
             .overlay(
                 Capsule()
-                    .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.6)
+                    .strokeBorder(Color.white.opacity(0.55), lineWidth: 0.7)
             )
-            .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+            .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
         }
         .buttonStyle(.plain)
     }

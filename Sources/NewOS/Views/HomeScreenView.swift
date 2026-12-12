@@ -1,9 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// The iOS 27 Home Screen: three pages, a four-column grid of large icons,
-/// live widgets, page dots, a clear dock and Spotlight. Page three is the
-/// App Library, grouped the way iOS groups apps.
+/// The iOS 27 Home Screen: three pages, a four-column grid of large clear
+/// icons, page dots, a bare clear dock and Spotlight. Widgets live on page
+/// two, and page three is the App Library, grouped the way iOS groups apps.
 struct HomeScreenView: View {
     @EnvironmentObject private var os: NewOSState
 
@@ -12,7 +12,7 @@ struct HomeScreenView: View {
     @State private var page = SmokeTour.initialHomePage
     @State private var drag: CGFloat = 0
 
-    private let iconSize: CGFloat = 66
+    private let iconSize: CGFloat = 70
     private let pageCount = 3
 
     private var pageOneApps: [NewOSAppID] { Array(NewOSAppID.library.prefix(20)) }
@@ -120,10 +120,17 @@ struct HomeScreenView: View {
     // MARK: - Page two
 
     private func pageTwo(compact: Bool) -> some View {
-        // The widget page: the two small widgets above the extra large one.
-        VStack(spacing: 12) {
-            HomeWidgetsRow(compact: compact)
-            ExtraLargeWeatherWidget(compact: true)
+        // The widget page. Short screens show only the extra large widget, so
+        // nothing clips at the bottom.
+        Group {
+            if compact {
+                ExtraLargeWeatherWidget(compact: true)
+            } else {
+                VStack(spacing: 12) {
+                    HomeWidgetsRow(compact: false)
+                    ExtraLargeWeatherWidget(compact: true)
+                }
+            }
         }
         .padding(.horizontal, 4)
     }
@@ -133,7 +140,7 @@ struct HomeScreenView: View {
     private func appGrid(_ apps: [NewOSAppID], compact: Bool) -> some View {
         LazyVGrid(
             columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4),
-            spacing: compact ? 12 : 20
+            spacing: compact ? 12 : 18
         ) {
             ForEach(apps) { app in
                 iconCell(app, size: compact ? 54 : iconSize)
@@ -169,13 +176,13 @@ struct HomeScreenView: View {
                     Haptics.selection(enabled: os.hapticsEnabled)
                 } label: {
                     Circle()
-                        .fill(Color.white.opacity(index == page ? 0.95 : 0.35))
-                        .frame(width: 7, height: 7)
+                        .fill(Color.white.opacity(index == page ? 0.90 : 0.30))
+                        .frame(width: 5, height: 5)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .frame(height: 10)
+        .frame(height: 8)
     }
 
     // MARK: - Dock
@@ -186,27 +193,14 @@ struct HomeScreenView: View {
                 Button {
                     os.open(app)
                 } label: {
-                    NewOSAppIcon(app: app, size: 62)
+                    NewOSAppIcon(app: app, size: 66)
                 }
                 .buttonStyle(IconButtonStyle())
                 .frame(maxWidth: .infinity)
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 10)
         .frame(height: 88)
-        .background(
-            Capsule()
-                .fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .dark)
-                .opacity(0.40)
-        )
-        .overlay(
-            Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 0.6)
-        )
-        .overlay(
-            Capsule().strokeBorder(Color.black.opacity(0.08), lineWidth: 1.0)
-        )
-        .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
     }
 
     // MARK: - App Library

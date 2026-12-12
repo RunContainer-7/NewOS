@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// iOS 27 "Clear" app icons: a frosted glass tile that picks up the wallpaper,
-/// a bright edge and a white glyph. This is the clear icon mode of the real
-/// system, so the Home Screen stays light instead of a wall of flat colour.
+/// a bright edge and a large white glyph. This is the clear icon mode of the
+/// real system, so the Home Screen reads as one sheet of light, not a wall of
+/// flat colour plates.
 struct NewOSAppIcon: View {
     let app: NewOSAppID
     var size: CGFloat = 60
@@ -11,6 +12,8 @@ struct NewOSAppIcon: View {
 
     var body: some View {
         ZStack {
+            // Frost: a light blur of the wallpaper plus a white wash, so the
+            // tile looks like glass and not like a painted button.
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(.ultraThinMaterial)
                 .environment(\.colorScheme, .light)
@@ -18,43 +21,47 @@ struct NewOSAppIcon: View {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [Color(red: 0.80, green: 0.94, blue: 1.00).opacity(0.30),
-                                 Color(red: 0.55, green: 0.80, blue: 1.00).opacity(0.15),
-                                 Color(red: 0.20, green: 0.52, blue: 0.90).opacity(0.10)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                        stops: [
+                            .init(color: Color.white.opacity(0.42), location: 0.00),
+                            .init(color: Color.white.opacity(0.24), location: 0.55),
+                            .init(color: Color.white.opacity(0.14), location: 1.00)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
                     )
                 )
 
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(
-                    LinearGradient(colors: [Color.white.opacity(0.22), Color.white.opacity(0.02)],
-                                   startPoint: .top,
-                                   endPoint: .center)
+                    LinearGradient(
+                        colors: [Color(red: 0.78, green: 0.94, blue: 1.00).opacity(0.22),
+                                 Color(red: 0.30, green: 0.66, blue: 1.00).opacity(0.12)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
                 )
 
             if app != .none {
-                Image(systemName: app.glassSymbol)
-                    .font(.system(size: glyphSize, weight: .regular))
-                    .foregroundColor(Color.white.opacity(0.97))
-                    .shadow(color: Color.black.opacity(0.30),
-                            radius: max(0.8, size * 0.030),
+                Image(systemName: app.glassGlyph.symbol)
+                    .font(.system(size: glyphSize, weight: .medium))
+                    .foregroundColor(.white)
+                    .shadow(color: Color.black.opacity(0.32),
+                            radius: max(0.8, size * 0.018),
                             x: 0,
-                            y: max(0.6, size * 0.020))
+                            y: max(0.7, size * 0.012))
             }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay(rim)
-        .overlay(bottomShade)
-        .shadow(color: Color.black.opacity(0.16),
-                radius: size * 0.055,
+        .shadow(color: Color.black.opacity(0.12),
+                radius: size * 0.045,
                 x: 0,
-                y: size * 0.022)
+                y: size * 0.018)
     }
 
     private var glyphSize: CGFloat {
-        app.glassSymbolSize * size / 100
+        app.glassGlyph.size * size / 100
     }
 
     private var rim: some View {
@@ -62,30 +69,15 @@ struct NewOSAppIcon: View {
             .strokeBorder(
                 LinearGradient(
                     stops: [
-                        .init(color: Color.white.opacity(0.85), location: 0.00),
-                        .init(color: Color.white.opacity(0.20), location: 0.35),
-                        .init(color: Color.white.opacity(0.10), location: 0.70),
-                        .init(color: Color.white.opacity(0.45), location: 1.00)
+                        .init(color: Color.white.opacity(0.95), location: 0.00),
+                        .init(color: Color.white.opacity(0.55), location: 0.30),
+                        .init(color: Color.white.opacity(0.35), location: 0.70),
+                        .init(color: Color.white.opacity(0.75), location: 1.00)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),
-                lineWidth: max(0.7, size * 0.012)
-            )
-            .allowsHitTesting(false)
-    }
-
-    private var bottomShade: some View {
-        RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(
-                LinearGradient(
-                    stops: [
-                        .init(color: Color.clear, location: 0.60),
-                        .init(color: Color.black.opacity(0.10), location: 1.00)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
+                lineWidth: max(0.8, size * 0.013)
             )
             .allowsHitTesting(false)
     }
@@ -94,47 +86,36 @@ struct NewOSAppIcon: View {
 // MARK: - Glyphs
 
 private extension NewOSAppID {
-    /// The white glyph inside the glass tile. Line symbols stay line symbols so
-    /// the set reads like the real clear icons, not like a row of solid plates.
-    var glassSymbol: String {
+    /// The white glyph and its size in the 100 pt design space. The glyph fills
+    /// about two thirds of the tile, as in the clear icon reference.
+    var glassGlyph: (symbol: String, size: CGFloat) {
         switch self {
-        case .none: return "questionmark"
-        case .phone: return "phone.fill"
-        case .messages: return "message.fill"
-        case .mail: return "envelope"
-        case .facetime: return "video.fill"
-        case .appleIntelligence: return "sparkles"
-        case .settings: return "gearshape.fill"
-        case .safari: return "safari"
-        case .calculator: return "plus.forwardslash.minus"
-        case .notes: return "note.text"
-        case .terminal: return "chevron.left.forwardslash.chevron.right"
-        case .camera: return "camera.fill"
-        case .photos: return "camera.macro"
-        case .contacts: return "person.crop.circle"
-        case .calendar: return "calendar"
-        case .music: return "music.note"
-        case .shortcuts: return "square.stack.3d.up.fill"
-        case .clock: return "clock.fill"
-        case .reminders: return "list.bullet"
-        case .voiceMemos: return "waveform"
-        case .files: return "folder.fill"
-        case .maps: return "map.fill"
-        case .weather: return "cloud.sun.fill"
-        case .health: return "heart.fill"
-        case .compass: return "location.north.line.fill"
-        case .stocks: return "chart.line.uptrend.xyaxis"
-        }
-    }
-
-    /// Glyph size in the 100 pt design space.
-    var glassSymbolSize: CGFloat {
-        switch self {
-        case .phone, .messages, .facetime, .mail, .music: return 46
-        case .photos, .settings, .camera, .health, .safari: return 52
-        case .terminal, .calculator, .weather, .stocks: return 46
-        case .clock, .compass, .reminders, .voiceMemos: return 50
-        default: return 48
+        case .none: return ("questionmark", 56)
+        case .phone: return ("phone.fill", 58)
+        case .messages: return ("message.fill", 58)
+        case .mail: return ("envelope", 58)
+        case .facetime: return ("video.fill", 58)
+        case .appleIntelligence: return ("sparkles", 64)
+        case .settings: return ("gearshape.fill", 66)
+        case .safari: return ("safari", 68)
+        case .calculator: return ("plus.forwardslash.minus", 62)
+        case .notes: return ("note.text", 62)
+        case .terminal: return ("chevron.left.forwardslash.chevron.right", 58)
+        case .camera: return ("camera.fill", 60)
+        case .photos: return ("camera.macro", 64)
+        case .contacts: return ("person.crop.circle", 64)
+        case .calendar: return ("calendar", 62)
+        case .music: return ("music.note", 58)
+        case .shortcuts: return ("square.on.square", 60)
+        case .clock: return ("clock.fill", 66)
+        case .reminders: return ("list.bullet", 64)
+        case .voiceMemos: return ("waveform", 62)
+        case .files: return ("folder.fill", 62)
+        case .maps: return ("map.fill", 58)
+        case .weather: return ("cloud.sun.fill", 62)
+        case .health: return ("heart.fill", 64)
+        case .compass: return ("location.north.circle.fill", 64)
+        case .stocks: return ("chart.line.uptrend.xyaxis", 60)
         }
     }
 }
