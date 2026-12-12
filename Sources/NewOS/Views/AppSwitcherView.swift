@@ -8,7 +8,7 @@ struct AppSwitcherView: View {
 
     @State private var dragUp: CGFloat = 0
 
-    private var cards: [NewOSAppID] { os.recents.isEmpty ? [.settings] : os.recents }
+    private var cards: [NewOSAppID] { os.recents }
 
     var body: some View {
         GeometryReader { geo in
@@ -354,24 +354,6 @@ private struct MiniHomeIndicator: View {
             .fill(Color.white.opacity(0.72))
             .frame(width: 62, height: 2.5)
             .frame(maxWidth: .infinity)
-    }
-}
-
-private struct MiniCard<Content: View>: View {
-    let content: Content
-
-    init(@ViewBuilder content: () -> Content) {
-        self.content = content()
-    }
-
-    var body: some View {
-        content
-            .padding(7)
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Color.white.opacity(0.08))
-            )
     }
 }
 

@@ -156,19 +156,6 @@ struct LockScreenView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var batteryRing: some View {
-        ZStack {
-            Circle()
-                .stroke(Color.white.opacity(0.25), lineWidth: 2.5)
-            Circle()
-                .trim(from: 0, to: CGFloat(os.hasBatteryReading ? max(0.02, min(1, os.batteryLevel)) : 0.02))
-                .stroke(DeviceInfo.isCharging ? Color.green : Color.white,
-                        style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-        }
-        .frame(width: 17, height: 17)
-    }
-
     private func widgetChip<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
             .foregroundColor(.white)

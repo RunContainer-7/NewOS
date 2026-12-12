@@ -16,7 +16,6 @@ struct HomeScreenView: View {
     private let pageCount = 3
 
     private var pageOneApps: [NewOSAppID] { Array(NewOSAppID.library.prefix(16)) }
-    private var pageTwoApps: [NewOSAppID] { Array(NewOSAppID.library.dropFirst(16)) }
 
     var body: some View {
         GeometryReader { geo in

@@ -193,10 +193,9 @@ struct ExtraLargeWeatherWidget: View {
                     } else {
                         emptyBlock
                     }
-
-                    Spacer(minLength: 0)
                 }
                 .padding(compact ? 14 : 18)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -334,7 +333,7 @@ struct ExtraLargeWeatherWidget: View {
                 }
                 .font(.system(size: compact ? 11 : 12.5))
                 .foregroundColor(.white)
-                .frame(height: compact ? 24 : 32)
+                .frame(minHeight: compact ? 22 : 26, maxHeight: .infinity)
 
                 if index < days.count - 1 {
                     Rectangle()
@@ -343,6 +342,7 @@ struct ExtraLargeWeatherWidget: View {
                 }
             }
         }
+        .frame(maxHeight: .infinity)
     }
 
     private var emptyBlock: some View {

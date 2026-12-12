@@ -56,6 +56,8 @@ struct RootView: View {
                 // text cannot ghost through the switcher backdrop.
                 appLayer
                     .opacity(os.isAppSwitcherOpen ? 0 : 1)
+                    .allowsHitTesting(!os.isAppSwitcherOpen)
+                    .accessibilityHidden(os.isAppSwitcherOpen)
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
             } else {
                 HomeScreenView()

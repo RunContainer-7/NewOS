@@ -165,7 +165,7 @@ struct SettingsAppView: View {
                     Slider(value: Binding(get: { os.glassIntensity },
                                           set: { os.setGlassIntensity($0) }),
                            in: 0.5...1.5)
-                        .tint(Color(red: 0.62, green: 0.42, blue: 0.94))
+                        .tint(Color(uiColor: .systemBlue))
                         .padding(.horizontal, 14)
                         .padding(.bottom, 10)
                 }
@@ -179,10 +179,14 @@ struct SettingsAppView: View {
                                value: glassLabel,
                                chevron: false)
 
+                    LiquidGlassAppearancePreview()
+                        .padding(.horizontal, 14)
+                        .padding(.top, 2)
+
                     Slider(value: Binding(get: { os.glassTint },
                                           set: { os.setGlassTint($0) }),
                            in: 0...1)
-                        .tint(Color(red: 0.62, green: 0.42, blue: 0.94))
+                        .tint(Color(uiColor: .systemBlue))
                         .padding(.horizontal, 14)
 
                     HStack {
@@ -709,5 +713,60 @@ struct WallpaperThumbnail: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
+    }
+}
+
+// MARK: - Liquid Glass appearance preview
+
+/// The live sample that iOS 27 shows above its Liquid Glass slider. It uses
+/// the real glass material, so both sliders change it in place.
+private struct LiquidGlassAppearancePreview: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.68, green: 0.28, blue: 0.48),
+                                    Color(red: 0.16, green: 0.18, blue: 0.44)],
+                           startPoint: .topLeading,
+                           endPoint: .bottomTrailing)
+
+            Circle()
+                .fill(Color(red: 1.00, green: 0.66, blue: 0.30).opacity(0.55))
+                .frame(width: 110, height: 110)
+                .blur(radius: 24)
+                .offset(x: 92, y: -22)
+
+            HStack(spacing: 10) {
+                Image(systemName: "airplane")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(Color.white.opacity(0.16)))
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Liquid Glass")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(.white)
+                    Text("Clear to Tinted")
+                        .font(.system(size: 9))
+                        .foregroundColor(.white.opacity(0.60))
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "moon.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.90))
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 52)
+            .liquidGlass(cornerRadius: 26, interactive: false)
+            .padding(16)
+        }
+        .frame(height: 104)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.6)
+        )
+        .allowsHitTesting(false)
     }
 }
