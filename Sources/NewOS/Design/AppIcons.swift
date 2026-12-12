@@ -12,19 +12,20 @@ struct NewOSAppIcon: View {
 
     var body: some View {
         ZStack {
-            // Frost: a light blur of the wallpaper plus a white wash, so the
-            // tile looks like glass and not like a painted button.
+            // Frost: a dark blur of the wallpaper plus a small white lift, so
+            // the tile reads as grey glass over a bright wallpaper, the way
+            // the clear icon mode does.
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .light)
+                .environment(\.colorScheme, .dark)
 
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(
                     LinearGradient(
                         stops: [
-                            .init(color: Color.white.opacity(0.50), location: 0.00),
-                            .init(color: Color.white.opacity(0.32), location: 0.55),
-                            .init(color: Color.white.opacity(0.18), location: 1.00)
+                            .init(color: Color.white.opacity(0.20), location: 0.00),
+                            .init(color: Color.white.opacity(0.12), location: 0.55),
+                            .init(color: Color.white.opacity(0.06), location: 1.00)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
@@ -34,8 +35,8 @@ struct NewOSAppIcon: View {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [Color(red: 0.86, green: 0.97, blue: 1.00).opacity(0.12),
-                                 Color(red: 0.56, green: 0.86, blue: 1.00).opacity(0.08)],
+                        colors: [Color(red: 0.86, green: 0.97, blue: 1.00).opacity(0.08),
+                                 Color(red: 0.56, green: 0.86, blue: 1.00).opacity(0.05)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -45,7 +46,7 @@ struct NewOSAppIcon: View {
                 Image(systemName: app.glassGlyph.symbol)
                     .font(.system(size: glyphSize, weight: .medium))
                     .foregroundColor(.white)
-                    .shadow(color: Color.black.opacity(0.38),
+                    .shadow(color: Color.black.opacity(0.50),
                             radius: max(0.6, size * 0.012),
                             x: 0,
                             y: max(0.7, size * 0.010))
@@ -69,10 +70,10 @@ struct NewOSAppIcon: View {
             .strokeBorder(
                 LinearGradient(
                     stops: [
-                        .init(color: Color.white.opacity(0.95), location: 0.00),
-                        .init(color: Color.white.opacity(0.55), location: 0.30),
-                        .init(color: Color.white.opacity(0.35), location: 0.70),
-                        .init(color: Color.white.opacity(0.75), location: 1.00)
+                        .init(color: Color.white.opacity(0.60), location: 0.00),
+                        .init(color: Color.white.opacity(0.28), location: 0.30),
+                        .init(color: Color.white.opacity(0.16), location: 0.70),
+                        .init(color: Color.white.opacity(0.42), location: 1.00)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
