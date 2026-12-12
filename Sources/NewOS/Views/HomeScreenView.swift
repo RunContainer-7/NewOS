@@ -12,7 +12,7 @@ struct HomeScreenView: View {
     @State private var page = SmokeTour.initialHomePage
     @State private var drag: CGFloat = 0
 
-    private let iconSize: CGFloat = 64
+    private let iconSize: CGFloat = 66
     private let pageCount = 3
 
     private var pageOneApps: [NewOSAppID] { Array(NewOSAppID.library.prefix(20)) }
@@ -24,23 +24,24 @@ struct HomeScreenView: View {
             VStack(spacing: 0) {
                 Color.clear.frame(height: 58)
 
-                pager(width: contentWidth, height: max(320, geo.size.height - 268))
+                pager(width: contentWidth, height: max(320, geo.size.height - 262))
 
                 pageDots
-                    .padding(.top, 8)
+                    .padding(.top, 6)
 
-                dock
-                    .padding(.top, 8)
-
+                // The clear style reference puts Search above the dock.
                 IOSSearchPill {
                     withAnimation(NewOSTheme.panel) {
                         searchText = ""
                         showSearch = true
                     }
                 }
-                .padding(.top, 12)
+                .padding(.top, 8)
 
-                Color.clear.frame(height: 20)
+                dock
+                    .padding(.top, 10)
+
+                Color.clear.frame(height: 14)
             }
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -105,11 +106,11 @@ struct HomeScreenView: View {
     // MARK: - Page one
 
     private func pageOne(compact: Bool) -> some View {
-        // A medium widget plus five rows of icons, like iPhone 16 Pro.
-        // Short screens keep three rows so nothing clips.
+        // A clean four-column grid, like the clear style reference. Widgets
+        // live on page two, so this page has room to breathe.
         let apps = compact ? Array(pageOneApps.prefix(12)) : pageOneApps
-        return VStack(spacing: compact ? 10 : 12) {
-            HomeWidgetsRow(compact: compact)
+        return VStack(spacing: 0) {
+            Color.clear.frame(height: compact ? 2 : 16)
             appGrid(apps, compact: compact)
             Spacer(minLength: 0)
         }
@@ -119,9 +120,12 @@ struct HomeScreenView: View {
     // MARK: - Page two
 
     private func pageTwo(compact: Bool) -> some View {
-        // iOS 27 extra large widgets take a full Home Screen page on their own.
-        ExtraLargeWeatherWidget(compact: compact)
-            .padding(.horizontal, 4)
+        // The widget page: the two small widgets above the extra large one.
+        VStack(spacing: 12) {
+            HomeWidgetsRow(compact: compact)
+            ExtraLargeWeatherWidget(compact: true)
+        }
+        .padding(.horizontal, 4)
     }
 
     // MARK: - Grid
@@ -129,7 +133,7 @@ struct HomeScreenView: View {
     private func appGrid(_ apps: [NewOSAppID], compact: Bool) -> some View {
         LazyVGrid(
             columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4),
-            spacing: 10
+            spacing: compact ? 12 : 20
         ) {
             ForEach(apps) { app in
                 iconCell(app, size: compact ? 54 : iconSize)
@@ -144,9 +148,9 @@ struct HomeScreenView: View {
             VStack(spacing: 5) {
                 NewOSAppIcon(app: app, size: size)
                 Text(app.shortTitle)
-                    .font(.system(size: 11, weight: .regular))
+                    .font(.system(size: 10.5, weight: .regular))
                     .foregroundColor(.white)
-                    .shadow(color: .black.opacity(0.42), radius: 1.5, y: 1)
+                    .shadow(color: .black.opacity(0.45), radius: 1.6, y: 1)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
             }
@@ -194,15 +198,15 @@ struct HomeScreenView: View {
             Capsule()
                 .fill(.ultraThinMaterial)
                 .environment(\.colorScheme, .dark)
-                .opacity(0.58)
+                .opacity(0.40)
         )
         .overlay(
-            Capsule().strokeBorder(Color.white.opacity(0.11), lineWidth: 0.6)
+            Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 0.6)
         )
         .overlay(
-            Capsule().strokeBorder(Color.black.opacity(0.12), lineWidth: 1.2)
+            Capsule().strokeBorder(Color.black.opacity(0.08), lineWidth: 1.0)
         )
-        .shadow(color: .black.opacity(0.16), radius: 16, y: 7)
+        .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
     }
 
     // MARK: - App Library

@@ -17,6 +17,22 @@ struct WallpaperStyle: Identifiable, Equatable {
 
     static let all: [WallpaperStyle] = [
         WallpaperStyle(
+            id: 3,
+            name: "Sky Glass",
+            colors: [
+                Color(red: 0.10, green: 0.34, blue: 0.84),
+                Color(red: 0.08, green: 0.56, blue: 0.78),
+                Color(red: 0.03, green: 0.28, blue: 0.60)
+            ],
+            glowColors: [
+                Color(red: 0.88, green: 1.00, blue: 1.00),
+                Color(red: 0.34, green: 0.90, blue: 0.98),
+                Color(red: 0.12, green: 0.44, blue: 1.00),
+                Color(red: 0.58, green: 1.00, blue: 0.90)
+            ],
+            accent: Color(red: 0.48, green: 0.96, blue: 1.00)
+        ),
+        WallpaperStyle(
             id: 0,
             name: "Aurora Glass",
             colors: [
@@ -116,10 +132,10 @@ struct MeshWallpaperView: View {
 
                 // Layer 4: depth vignette so the edges sink away.
                 RadialGradient(
-                    colors: [Color.clear, Color.black.opacity(0.55)],
+                    colors: [Color.clear, Color.black.opacity(0.38)],
                     center: .center,
-                    startRadius: shortSide * 0.35,
-                    endRadius: longSide * 0.78
+                    startRadius: shortSide * 0.38,
+                    endRadius: longSide * 0.80
                 )
             }
             .frame(width: size.width, height: size.height)
@@ -145,9 +161,9 @@ struct MeshWallpaperView: View {
                 )
             )
             .frame(width: diameter, height: diameter)
-            .blur(radius: 36)
+            .blur(radius: 42)
             .blendMode(.screen)
             .position(x: x.x * size.width, y: x.y * size.height)
-            .opacity(0.9)
+            .opacity(0.92)
     }
 }
