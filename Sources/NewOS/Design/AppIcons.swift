@@ -22,9 +22,9 @@ struct NewOSAppIcon: View {
                 .fill(
                     LinearGradient(
                         stops: [
-                            .init(color: Color.white.opacity(0.42), location: 0.00),
-                            .init(color: Color.white.opacity(0.24), location: 0.55),
-                            .init(color: Color.white.opacity(0.14), location: 1.00)
+                            .init(color: Color.white.opacity(0.60), location: 0.00),
+                            .init(color: Color.white.opacity(0.40), location: 0.55),
+                            .init(color: Color.white.opacity(0.24), location: 1.00)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
@@ -34,8 +34,8 @@ struct NewOSAppIcon: View {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [Color(red: 0.78, green: 0.94, blue: 1.00).opacity(0.22),
-                                 Color(red: 0.30, green: 0.66, blue: 1.00).opacity(0.12)],
+                        colors: [Color(red: 0.86, green: 0.97, blue: 1.00).opacity(0.12),
+                                 Color(red: 0.56, green: 0.86, blue: 1.00).opacity(0.08)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -45,19 +45,19 @@ struct NewOSAppIcon: View {
                 Image(systemName: app.glassGlyph.symbol)
                     .font(.system(size: glyphSize, weight: .medium))
                     .foregroundColor(.white)
-                    .shadow(color: Color.black.opacity(0.32),
-                            radius: max(0.8, size * 0.018),
+                    .shadow(color: Color.black.opacity(0.38),
+                            radius: max(0.6, size * 0.012),
                             x: 0,
-                            y: max(0.7, size * 0.012))
+                            y: max(0.7, size * 0.010))
             }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay(rim)
-        .shadow(color: Color.black.opacity(0.12),
-                radius: size * 0.045,
+        .shadow(color: Color.black.opacity(0.09),
+                radius: size * 0.035,
                 x: 0,
-                y: size * 0.018)
+                y: size * 0.014)
     }
 
     private var glyphSize: CGFloat {
@@ -114,7 +114,7 @@ private extension NewOSAppID {
         case .maps: return ("map.fill", 58)
         case .weather: return ("cloud.sun.fill", 62)
         case .health: return ("heart.fill", 64)
-        case .compass: return ("location.north.circle.fill", 64)
+        case .compass: return ("location.north.line.fill", 62)
         case .stocks: return ("chart.line.uptrend.xyaxis", 60)
         }
     }
