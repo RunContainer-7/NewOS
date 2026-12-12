@@ -179,16 +179,17 @@ struct ExtraLargeWeatherWidget: View {
             os.open(.weather)
         } label: {
             ZStack(alignment: .topLeading) {
-                // iOS 27 weather puts the forecast on light liquid glass so
-                // the wallpaper shows through, instead of a solid poster.
                 GlassBackground(dark: false)
 
+                // A weather poster, like Apple's full-page forecast widget.
                 LinearGradient(
-                    colors: [Color(red: 0.16, green: 0.38, blue: 0.70).opacity(0.62),
-                             Color(red: 0.04, green: 0.14, blue: 0.34).opacity(0.55)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+                    colors: [Color(red: 0.30, green: 0.58, blue: 0.92),
+                             Color(red: 0.11, green: 0.30, blue: 0.64),
+                             Color(red: 0.04, green: 0.12, blue: 0.32)],
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
+                .opacity(0.94)
 
                 VStack(alignment: .leading, spacing: compact ? 8 : 11) {
                     header

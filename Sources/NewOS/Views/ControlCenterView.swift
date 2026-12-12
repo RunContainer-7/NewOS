@@ -499,7 +499,20 @@ private struct CCToggle: View {
             }
             .overlay(
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+                    .strokeBorder(Color.black.opacity(0.24), lineWidth: 1.2)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.24),
+                                     Color.white.opacity(0.03),
+                                     Color.white.opacity(0.12)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.7
+                    )
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

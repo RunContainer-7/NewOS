@@ -816,7 +816,7 @@ private struct RemindersIconArt: View {
                 ForEach(0..<3, id: \.self) { index in
                     HStack(spacing: 8) {
                         Circle()
-                            .strokeBorder(rings[index], lineWidth: 3.4)
+                            .strokeBorder(rings[index], lineWidth: 3.1)
                             .frame(width: 16.5, height: 16.5)
                         Capsule()
                             .fill(Color(white: 0.78))
