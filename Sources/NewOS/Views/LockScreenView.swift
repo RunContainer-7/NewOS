@@ -66,7 +66,7 @@ struct LockScreenView: View {
                     drag = min(0, value.translation.height)
                 }
                 .onEnded { value in
-                    let shouldUnlock = value.translation.height < -50 || value.predictedEndTranslation.height < -90
+                    let shouldUnlock = value.translation.height < -28 || value.predictedEndTranslation.height < -60
                     withAnimation(NewOSTheme.panel) { drag = 0 }
                     if shouldUnlock { os.unlock() }
                 }

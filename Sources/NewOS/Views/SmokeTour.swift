@@ -7,8 +7,8 @@ import Foundation
 /// at once. One screen per launch keeps the simulator screenshots in step,
 /// because a screenshot can take several seconds to capture.
 enum SmokeTour {
-    /// Lets a smoke launch open the XL widget page, the way a person would
-    /// swipe to page two. Normal launches start on page one.
+    /// Lets a smoke launch open the App Library page, the way a person would
+    /// swipe to page two. Normal launches start on the Home page.
     static var initialHomePage: Int {
         let arguments = ProcessInfo.processInfo.arguments
         guard let flag = arguments.firstIndex(of: "--smoke-step"),

@@ -132,7 +132,7 @@ struct RootView: View {
     private var chrome: some View {
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
-                IOSStatusBar(showTime: !os.isLocked)
+                IOSStatusBar(tint: statusBarTint, showTime: !os.isLocked)
                     .padding(.top, 8)
                 Spacer(minLength: 0)
             }
@@ -143,6 +143,13 @@ struct RootView: View {
         .opacity(os.isControlCenterOpen || os.isSiriActive || os.isAppSwitcherOpen ? 0 : 1)
         .allowsHitTesting(!os.isControlCenterOpen && !os.isSiriActive && !os.isAppSwitcherOpen)
         .zIndex(2)
+    }
+
+    /// White ink on the wallpaper and on dark apps, black ink on the light
+    /// Settings page so the time stays readable.
+    private var statusBarTint: Color {
+        if os.activeApp == .settings && !os.isDarkMode { return .black }
+        return .white
     }
 
     // MARK: - Swipe down from the top-right corner opens Control Center.
@@ -234,10 +241,10 @@ struct HomeIndicatorBar: View {
                 .shadow(color: Color.black.opacity(0.35), radius: 4, y: 1)
                 .offset(y: lift)
                 .gesture(
-                    DragGesture(minimumDistance: 6)
+                    DragGesture(minimumDistance: 3)
                         .onChanged { value in
                             lift = min(0, value.translation.height)
-                            if value.translation.height < -42, holdTask == nil, !os.isLocked {
+                            if value.translation.height < -28, holdTask == nil, !os.isLocked {
                                 scheduleSwitcher()
                             }
                         }
@@ -250,7 +257,7 @@ struct HomeIndicatorBar: View {
                                 openedSwitcher = false
                                 return
                             }
-                            if travelled < -34 {
+                            if travelled < -18 {
                                 if os.isLocked {
                                     os.unlock()
                                 } else if os.hasOpenApp {

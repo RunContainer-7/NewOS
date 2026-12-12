@@ -45,7 +45,7 @@ struct IOSStatusBar: View {
         }
         .foregroundColor(tint)
         .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
-        .padding(.horizontal, 26)
+        .padding(.horizontal, 34)
         .frame(height: 28)
         .padding(.top, 6)
         .allowsHitTesting(false)
@@ -108,11 +108,10 @@ struct IOSHomeIndicator: View {
 
 // MARK: - Search pill
 
-/// The small "Search" pill that sits above the dock on the Home Screen.
+/// The small glass "Search" pill that sits above the dock on the Home
+/// Screen. It is dark glass with white ink, like the clear icon mode.
 struct IOSSearchPill: View {
     var action: () -> Void
-
-    private let ink = Color(red: 0.11, green: 0.15, blue: 0.24)
 
     var body: some View {
         Button(action: action) {
@@ -122,19 +121,25 @@ struct IOSSearchPill: View {
                 Text("Search")
                     .font(.system(size: 15, weight: .medium))
             }
-            .foregroundColor(ink)
-            .padding(.horizontal, 16)
-            .frame(height: 36)
+            .foregroundColor(.white.opacity(0.95))
+            .padding(.horizontal, 12)
+            .frame(height: 34)
             .background(
                 Capsule()
                     .fill(.ultraThinMaterial)
-                    .environment(\.colorScheme, .light)
+                    .environment(\.colorScheme, .dark)
             )
             .overlay(
                 Capsule()
-                    .strokeBorder(Color.white.opacity(0.55), lineWidth: 0.7)
+                    .fill(Color.white.opacity(0.04))
+                    .allowsHitTesting(false)
             )
-            .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+            .overlay(
+                Capsule()
+                    .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.7)
+                    .allowsHitTesting(false)
+            )
+            .shadow(color: .black.opacity(0.22), radius: 8, y: 3)
         }
         .buttonStyle(.plain)
     }

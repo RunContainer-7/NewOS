@@ -73,14 +73,8 @@ struct ControlCenterView: View {
 
                 Spacer(minLength: 0)
 
-                HStack(spacing: 6) {
-                    ForEach(0..<2, id: \.self) { index in
-                        Circle()
-                            .fill(Color.white.opacity(index == 0 ? 0.92 : 0.35))
-                            .frame(width: 7, height: 7)
-                    }
-                }
-                .padding(.bottom, 22)
+                IOSHomeIndicator()
+                    .padding(.bottom, 2)
             }
             .padding(.horizontal, 16)
             .offset(y: dragUp)
@@ -348,29 +342,36 @@ private struct CCSlider: View {
 
     var body: some View {
         GeometryReader { geo in
+            let inset: CGFloat = 5
+            let usable = max(1, geo.size.height - inset * 2)
+            let fill = usable * CGFloat(min(1, max(0, value)))
+
             ZStack(alignment: .bottom) {
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .fill(Color.white.opacity(0.14))
+                    .fill(Color.white.opacity(0.12))
 
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                RoundedRectangle(cornerRadius: 21, style: .continuous)
                     .fill(
                         LinearGradient(colors: [Color.white, Color(white: 0.88)],
                                        startPoint: .top, endPoint: .bottom)
                     )
-                    .frame(height: max(0, geo.size.height * min(1, max(0, value))))
+                    .frame(height: max(0, fill))
+                    .padding(inset)
 
                 VStack {
                     Spacer()
                     Image(systemName: symbolName)
                         .font(.system(size: 19, weight: .semibold))
-                        .foregroundColor(Color.black.opacity(0.55))
-                        .padding(.bottom, 14)
+                        .foregroundColor(fill > usable * 0.34
+                                         ? Color.black.opacity(0.55)
+                                         : Color.white.opacity(0.88))
+                        .padding(.bottom, 15)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.6)
             )
             .contentShape(Rectangle())
             .gesture(
@@ -439,23 +440,30 @@ private struct CCVolumeSlider: View {
 
     var body: some View {
         GeometryReader { geo in
+            let inset: CGFloat = 5
+            let usable = max(1, geo.size.height - inset * 2)
+            let fill = usable * CGFloat(min(1, max(0, volume.value)))
+
             ZStack(alignment: .bottom) {
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .fill(Color.white.opacity(0.13))
+                    .fill(Color.white.opacity(0.12))
 
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                RoundedRectangle(cornerRadius: 21, style: .continuous)
                     .fill(
                         LinearGradient(colors: [Color.white, Color(white: 0.86)],
                                        startPoint: .top, endPoint: .bottom)
                     )
-                    .frame(height: max(36, geo.size.height * CGFloat(volume.value)))
+                    .frame(height: max(0, fill))
+                    .padding(inset)
 
                 VStack {
                     Spacer()
                     Image(systemName: "speaker.wave.2.fill")
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(Color.black.opacity(0.55))
-                        .padding(.bottom, 15)
+                        .foregroundColor(fill > usable * 0.34
+                                         ? Color.black.opacity(0.55)
+                                         : Color.white.opacity(0.88))
+                        .padding(.bottom, 16)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))

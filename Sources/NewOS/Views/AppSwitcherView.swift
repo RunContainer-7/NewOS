@@ -394,18 +394,18 @@ private struct MiniSettingsView: View {
             )
 
             VStack(spacing: 0) {
-                MiniSettingsRow(symbol: "photo.on.rectangle",
-                                color: Color(red: 0.20, green: 0.52, blue: 0.98),
-                                title: "Wallpaper")
-                MiniSettingsRow(symbol: "sparkles",
-                                color: Color(red: 0.62, green: 0.42, blue: 0.94),
-                                title: "Glass depth")
+                MiniSettingsRow(symbol: "gearshape.fill",
+                                color: Color(red: 0.56, green: 0.56, blue: 0.58),
+                                title: "General")
                 MiniSettingsRow(symbol: "circle.lefthalf.filled",
-                                color: Color(red: 0.36, green: 0.46, blue: 0.86),
-                                title: "Liquid Glass")
-                MiniSettingsRow(symbol: "clock.fill",
-                                color: Color(red: 0.98, green: 0.58, blue: 0.20),
-                                title: "Compact lock clock")
+                                color: Color(red: 0.22, green: 0.24, blue: 0.28),
+                                title: "Appearance")
+                MiniSettingsRow(symbol: "photo.on.rectangle",
+                                color: Color(red: 0.12, green: 0.68, blue: 0.90),
+                                title: "Wallpaper")
+                MiniSettingsRow(symbol: "hand.raised.fill",
+                                color: Color(red: 0.00, green: 0.48, blue: 1.00),
+                                title: "Privacy & Security")
             }
             .background(
                 RoundedRectangle(cornerRadius: 9, style: .continuous)

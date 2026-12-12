@@ -22,7 +22,10 @@ let package = Package(
             path: "Sources/NewOS",
             // The app icon is compiled by Xcode. SwiftPM builds have no asset
             // catalog compiler, so this folder is excluded there.
-            exclude: ["Assets.xcassets"]
+            exclude: ["Assets.xcassets"],
+            // The iOS 27 wallpaper ships as a JPEG so the Home Screen looks
+            // like the real system, not a drawn gradient.
+            resources: [.process("Resources")]
         )
     ]
 )

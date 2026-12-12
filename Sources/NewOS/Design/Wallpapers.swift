@@ -1,92 +1,85 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Wallpaper model
 
-/// One animated, multi-layered radial gradient wallpaper.
+/// One iOS 27 wallpaper treatment. The artwork is the real layered-glass
+/// wallpaper; the other presets only change its colour and light.
 struct WallpaperStyle: Identifiable, Equatable {
-    let id: Int
-    let name: String
-    /// Base gradient, top to bottom.
-    let colors: [Color]
-    /// Moving glow layers.
-    let glowColors: [Color]
-    /// Small accent used by widgets.
-    let accent: Color
+    var id: Int
+    var name: String
+    var saturation: Double = 1
+    var hue: Double = 0
+    var brightness: Double = 0
+    var overlay: Color = .clear
+    var overlayOpacity: Double = 0
+    var accent: Color
 
     static let defaultStyle = WallpaperStyle.all[0]
 
     static let all: [WallpaperStyle] = [
         WallpaperStyle(
-            id: 3,
-            name: "Sky Glass",
-            colors: [
-                Color(red: 0.10, green: 0.30, blue: 0.78),
-                Color(red: 0.05, green: 0.60, blue: 0.66),
-                Color(red: 0.02, green: 0.26, blue: 0.50)
-            ],
-            glowColors: [
-                Color(red: 0.90, green: 1.00, blue: 1.00),
-                Color(red: 0.20, green: 0.90, blue: 0.85),
-                Color(red: 0.15, green: 0.45, blue: 1.00),
-                Color(red: 0.55, green: 1.00, blue: 0.92)
-            ],
-            accent: Color(red: 0.48, green: 0.96, blue: 1.00)
-        ),
-        WallpaperStyle(
             id: 0,
-            name: "Aurora Glass",
-            colors: [
-                Color(red: 0.23, green: 0.07, blue: 0.24),
-                Color(red: 0.33, green: 0.11, blue: 0.42),
-                Color(red: 0.04, green: 0.05, blue: 0.16)
-            ],
-            glowColors: [
-                Color(red: 0.98, green: 0.34, blue: 0.62),
-                Color(red: 0.56, green: 0.28, blue: 1.00),
-                Color(red: 1.00, green: 0.42, blue: 0.30),
-                Color(red: 0.22, green: 0.38, blue: 0.92)
-            ],
-            accent: Color(red: 0.82, green: 0.58, blue: 1.00)
+            name: "Blue",
+            accent: Color(red: 0.55, green: 0.88, blue: 1.00)
         ),
         WallpaperStyle(
             id: 1,
-            name: "Solar Dusk",
-            colors: [
-                Color(red: 0.16, green: 0.05, blue: 0.18),
-                Color(red: 0.42, green: 0.10, blue: 0.26),
-                Color(red: 0.12, green: 0.04, blue: 0.22)
-            ],
-            glowColors: [
-                Color(red: 1.00, green: 0.42, blue: 0.28),
-                Color(red: 1.00, green: 0.70, blue: 0.32),
-                Color(red: 0.78, green: 0.24, blue: 0.66),
-                Color(red: 0.36, green: 0.20, blue: 0.86)
-            ],
-            accent: Color(red: 1.00, green: 0.58, blue: 0.34)
+            name: "Dark Blue",
+            saturation: 0.92,
+            brightness: -0.10,
+            overlay: Color.black,
+            overlayOpacity: 0.16,
+            accent: Color(red: 0.32, green: 0.62, blue: 1.00)
         ),
         WallpaperStyle(
             id: 2,
-            name: "Neon Lagoon",
-            colors: [
-                Color(red: 0.02, green: 0.13, blue: 0.16),
-                Color(red: 0.03, green: 0.24, blue: 0.25),
-                Color(red: 0.01, green: 0.10, blue: 0.18)
-            ],
-            glowColors: [
-                Color(red: 0.20, green: 0.96, blue: 0.76),
-                Color(red: 0.16, green: 0.66, blue: 1.00),
-                Color(red: 0.94, green: 0.32, blue: 0.78),
-                Color(red: 0.38, green: 1.00, blue: 0.52)
-            ],
-            accent: Color(red: 0.30, green: 1.00, blue: 0.78)
+            name: "Gold",
+            saturation: 0.78,
+            hue: 155,
+            brightness: -0.04,
+            overlay: Color(red: 1.00, green: 0.65, blue: 0.30),
+            overlayOpacity: 0.20,
+            accent: Color(red: 1.00, green: 0.76, blue: 0.38)
+        ),
+        WallpaperStyle(
+            id: 3,
+            name: "Ink",
+            saturation: 0,
+            brightness: -0.06,
+            overlay: Color.black,
+            overlayOpacity: 0.24,
+            accent: Color(red: 0.78, green: 0.82, blue: 0.90)
         )
     ]
 }
 
+// MARK: - Wallpaper artwork
+
+/// Loads the bundled iOS 27 wallpaper once. It works in the Xcode build and
+/// in a SwiftPM build, so the Home Screen always has the real artwork.
+enum WallpaperImage {
+    static let blue: UIImage? = {
+        if let image = UIImage(named: "WallpaperBlue.jpg") { return image }
+        if let url = Bundle.main.url(forResource: "WallpaperBlue", withExtension: "jpg"),
+           let image = UIImage(contentsOfFile: url.path) {
+            return image
+        }
+        #if SWIFT_PACKAGE
+        if let url = Bundle.module.url(forResource: "WallpaperBlue", withExtension: "jpg"),
+           let image = UIImage(contentsOfFile: url.path) {
+            return image
+        }
+        #endif
+        return nil
+    }()
+}
+
 // MARK: - Wallpaper view
 
-/// A multi-layered radial gradient wallpaper with slow, breathing motion.
-/// It is built from plain gradients so it runs on iOS 15 hardware.
+/// The iOS 27 Home Screen wallpaper: layered glass petals with a slow drift,
+/// like the real system wallpaper. A gradient is the fallback if the asset
+/// cannot load.
 struct MeshWallpaperView: View {
     let style: WallpaperStyle
     var animationEnabled: Bool = true
@@ -95,75 +88,83 @@ struct MeshWallpaperView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let size = geo.size
-            let shortSide = min(size.width, size.height)
-            let longSide = max(size.width, size.height)
-
             ZStack {
-                // Layer 1: the base vertical gradient.
-                LinearGradient(colors: style.colors, startPoint: .top, endPoint: .bottom)
+                if let image = WallpaperImage.blue {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .saturation(style.saturation)
+                        .hueRotation(.degrees(style.hue))
+                        .brightness(style.brightness)
+                        .overlay(style.overlay.opacity(style.overlayOpacity))
+                        .scaleEffect(1.07)
+                        .offset(x: (drift - 0.5) * 9, y: (drift - 0.5) * 12)
+                        .clipped()
+                } else {
+                    LinearGradient(
+                        colors: [Color(red: 0.16, green: 0.49, blue: 0.80),
+                                 Color(red: 0.04, green: 0.22, blue: 0.46),
+                                 Color(red: 0.01, green: 0.08, blue: 0.20)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
 
-                // Layer 2: big moving radial glows.
-                glow(color: style.glowColors[0],
-                     diameter: longSide * 1.05,
-                     x: .init(x: -0.22 + drift * 0.16, y: -0.30 + drift * 0.10),
-                     in: size)
-                glow(color: style.glowColors[1],
-                     diameter: longSide * 0.95,
-                     x: .init(x: 0.30 - drift * 0.20, y: -0.10 - drift * 0.12),
-                     in: size)
-                glow(color: style.glowColors[2],
-                     diameter: longSide * 0.85,
-                     x: .init(x: -0.05 + drift * 0.22, y: 0.42 - drift * 0.14),
-                     in: size)
-                glow(color: style.glowColors[3],
-                     diameter: longSide * 0.70,
-                     x: .init(x: 0.34 - drift * 0.14, y: 0.36 + drift * 0.16),
-                     in: size)
-
-                // Layer 3: a bright soft core, like light behind glass.
-                RadialGradient(
-                    colors: [Color.white.opacity(0.14), Color.white.opacity(0.0)],
-                    center: UnitPoint(x: 0.5 + drift * 0.06, y: 0.38),
-                    startRadius: 0,
-                    endRadius: shortSide * 0.78
-                )
-                .blendMode(.plusLighter)
-
-                // Layer 4: depth vignette so the edges sink away.
-                RadialGradient(
-                    colors: [Color.clear, Color.black.opacity(0.42)],
-                    center: .center,
-                    startRadius: shortSide * 0.38,
-                    endRadius: longSide * 0.80
+                // A light top scrim and a soft bottom shade, like iOS puts
+                // behind the status bar and the Home indicator.
+                LinearGradient(
+                    stops: [
+                        .init(color: Color.black.opacity(0.16), location: 0.0),
+                        .init(color: Color.clear, location: 0.16),
+                        .init(color: Color.clear, location: 0.80),
+                        .init(color: Color.black.opacity(0.14), location: 1.0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
             }
-            .frame(width: size.width, height: size.height)
+            .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
         }
         .ignoresSafeArea()
         .onAppear {
             guard animationEnabled else { return }
-            withAnimation(NewOSTheme.wallpaper) {
+            withAnimation(.easeInOut(duration: 26).repeatForever(autoreverses: true)) {
                 drift = 1
             }
         }
     }
+}
 
-    private func glow(color: Color, diameter: CGFloat, x: UnitPoint, in size: CGSize) -> some View {
-        Circle()
-            .fill(
-                RadialGradient(
-                    colors: [color.opacity(0.72), color.opacity(0.24), color.opacity(0.0)],
-                    center: .center,
-                    startRadius: 0,
-                    endRadius: diameter * 0.5
-                )
-            )
-            .frame(width: diameter, height: diameter)
-            .blur(radius: 42)
-            .blendMode(.screen)
-            .position(x: x.x * size.width, y: x.y * size.height)
-            .opacity(0.92)
+// MARK: - Wallpaper thumbnail
+
+/// The same wallpaper at thumbnail size. Used by Settings and the picker.
+struct WallpaperThumbnail: View {
+    let style: WallpaperStyle
+
+    var body: some View {
+        GeometryReader { geo in
+            Group {
+                if let image = WallpaperImage.blue {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .saturation(style.saturation)
+                        .hueRotation(.degrees(style.hue))
+                        .brightness(style.brightness)
+                        .overlay(style.overlay.opacity(style.overlayOpacity))
+                } else {
+                    LinearGradient(colors: [Color(red: 0.16, green: 0.49, blue: 0.80),
+                                            Color(red: 0.01, green: 0.08, blue: 0.20)],
+                                   startPoint: .top,
+                                   endPoint: .bottom)
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
     }
 }

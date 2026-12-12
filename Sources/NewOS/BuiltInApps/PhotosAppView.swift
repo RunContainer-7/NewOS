@@ -55,17 +55,10 @@ struct PhotosAppView: View {
                 tabBar
             }
         }
-        .onAppear { refreshAccess() }
+        .onAppear { library.requestIfNeeded() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-            refreshAccess()
+            library.requestIfNeeded()
         }
-    }
-
-    /// Loads the library when access exists. It never starts the system prompt
-    /// on its own: the Continue button asks, so no dialog surprises the user.
-    private func refreshAccess() {
-        library.status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
-        if library.isAuthorized { library.requestIfNeeded() }
     }
 
     // MARK: - Header

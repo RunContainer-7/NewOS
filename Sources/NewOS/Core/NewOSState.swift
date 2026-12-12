@@ -216,6 +216,7 @@ enum NewOSAppID: String, CaseIterable, Identifiable {
 
 // MARK: - Assistant actions
 
+/// A command that the offline assistant can ask NewOS to run.
 enum AssistantAction: Equatable {
     case openApp(NewOSAppID)
     case goHome
@@ -234,6 +235,8 @@ enum AssistantAction: Equatable {
 
 // MARK: - OS state
 
+/// The facade for the simulated OS. The work lives in focused stores:
+/// `SystemState`, `TimerState`, `NotificationState` and `DockState`.
 final class NewOSState: ObservableObject {
     let system = SystemState()
     let clock = ClockState()
@@ -394,6 +397,7 @@ final class NewOSState: ObservableObject {
 
     // MARK: Assistant
 
+    /// Runs one command from the offline assistant.
     @discardableResult
     func apply(_ action: AssistantAction) -> String {
         switch action {
