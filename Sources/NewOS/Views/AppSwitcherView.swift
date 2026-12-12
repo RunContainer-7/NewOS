@@ -132,97 +132,184 @@ private struct SwitcherCardFrame<Content: View>: View {
 private struct SwitcherHomePreview: View {
     let style: WallpaperStyle
 
+    /// A full-size Home page, drawn once and scaled to the card. That keeps
+    /// widgets, icons and the dock in the same proportions as the real screen.
+    private let designSize = CGSize(width: 402, height: 874)
+
     var body: some View {
-        ZStack {
-            MeshWallpaperView(style: style, animationEnabled: false)
+        GeometryReader { geo in
+            let scale = geo.size.width / designSize.width
 
-            VStack(spacing: 8) {
-                HStack(spacing: 6) {
-                    widgetBlock([Color(red: 0.30, green: 0.62, blue: 1.00),
-                                 Color(red: 0.08, green: 0.28, blue: 0.72)])
-                    widgetBlock([Color(white: 0.22), Color(white: 0.08)])
-                }
-                .frame(height: 92)
+            ZStack {
+                MeshWallpaperView(style: style, animationEnabled: false)
 
-                LazyVGrid(
-                    columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 4),
-                    spacing: 8
-                ) {
-                    ForEach(NewOSAppID.library.prefix(16)) { app in
-                        VStack(spacing: 3) {
-                            NewOSAppIcon(app: app, size: 44)
-                            Text(app.shortTitle)
-                                .font(.system(size: 6, weight: .regular))
-                                .foregroundColor(.white.opacity(0.9))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
+                VStack(spacing: 0) {
+                    statusBar
+
+                    VStack(spacing: 14) {
+                        HStack(spacing: 14) {
+                            weatherWidget
+                            calendarWidget
                         }
+                        .frame(height: 158)
+
+                        LazyVGrid(
+                            columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4),
+                            spacing: 18
+                        ) {
+                            ForEach(NewOSAppID.library.prefix(20)) { app in
+                                VStack(spacing: 4) {
+                                    NewOSAppIcon(app: app, size: 60)
+                                    Text(app.shortTitle)
+                                        .font(.system(size: 11, weight: .regular))
+                                        .foregroundColor(.white.opacity(0.9))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.7)
+                                }
+                            }
+                        }
+
+                        Spacer(minLength: 0)
+
+                        HStack(spacing: 24) {
+                            ForEach(NewOSAppID.defaultDock) { app in
+                                NewOSAppIcon(app: app, size: 60)
+                            }
+                        }
+                        .padding(.horizontal, 20)
+                        .frame(height: 82)
+                        .background(Capsule().fill(Color.white.opacity(0.14)))
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 0.8))
+
+                        HStack(spacing: 5) {
+                            Image(systemName: "magnifyingglass")
+                                .font(.system(size: 10, weight: .semibold))
+                            Text("Search")
+                                .font(.system(size: 12, weight: .medium))
+                        }
+                        .foregroundColor(.white.opacity(0.85))
+                        .padding(.horizontal, 14)
+                        .frame(height: 34)
+                        .background(Capsule().fill(Color.white.opacity(0.18)))
+
+                        HStack(spacing: 6) {
+                            ForEach(0..<3, id: \.self) { index in
+                                Circle()
+                                    .fill(Color.white.opacity(index == 0 ? 0.9 : 0.35))
+                                    .frame(width: 6, height: 6)
+                            }
+                        }
+                        .padding(.top, 2)
                     }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
                 }
+                .frame(width: designSize.width, height: designSize.height)
 
-                Spacer(minLength: 0)
-
-                HStack(spacing: 12) {
-                    ForEach(NewOSAppID.defaultDock) { app in
-                        NewOSAppIcon(app: app, size: 44)
-                    }
+                VStack {
+                    Spacer(minLength: 0)
+                    Capsule()
+                        .fill(Color.white.opacity(0.9))
+                        .frame(width: 140, height: 5)
+                        .padding(.bottom, 8)
                 }
-                .padding(.horizontal, 14)
-                .frame(height: 58)
-                .background(Capsule().fill(Color.white.opacity(0.13)))
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.6))
-
-                HStack(spacing: 4) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 6, weight: .semibold))
-                    Text("Search")
-                        .font(.system(size: 7, weight: .medium))
-                }
-                .foregroundColor(.white.opacity(0.85))
-                .padding(.horizontal, 10)
-                .frame(height: 18)
-                .background(Capsule().fill(Color.white.opacity(0.16)))
-
-                HStack(spacing: 5) {
-                    ForEach(0..<3, id: \.self) { index in
-                        Circle()
-                            .fill(Color.white.opacity(index == 0 ? 0.9 : 0.35))
-                            .frame(width: 3.5, height: 3.5)
-                    }
-                }
-                .padding(.top, 1)
+                .frame(width: designSize.width, height: designSize.height)
             }
-            .padding(.horizontal, 14)
-            .padding(.top, 34)
-            .padding(.bottom, 16)
-
-            VStack(spacing: 0) {
-                MiniStatusBar()
-                Spacer(minLength: 0)
-                MiniHomeIndicator()
-            }
-            .padding(.horizontal, 14)
-            .padding(.top, 13)
-            .padding(.bottom, 8)
+            .frame(width: designSize.width, height: designSize.height)
+            .scaleEffect(scale, anchor: .topLeading)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
         }
     }
 
-    private func widgetBlock(_ colors: [Color]) -> some View {
-        RoundedRectangle(cornerRadius: 13, style: .continuous)
-            .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay(
-                VStack(alignment: .leading, spacing: 4) {
-                    Capsule().fill(Color.white.opacity(0.55)).frame(width: 32, height: 3)
+    private var statusBar: some View {
+        HStack {
+            Text("9:41")
+                .font(.system(size: 15, weight: .semibold))
+            Spacer(minLength: 0)
+            HStack(spacing: 6) {
+                Image(systemName: "cellularbars")
+                    .font(.system(size: 11, weight: .semibold))
+                Image(systemName: "wifi")
+                    .font(.system(size: 12, weight: .semibold))
+                Image(systemName: "battery.100")
+                    .font(.system(size: 14, weight: .regular))
+            }
+        }
+        .foregroundColor(.white)
+        .padding(.horizontal, 24)
+        .frame(height: 54)
+        .background(
+            Capsule()
+                .fill(Color.black)
+                .frame(width: 118, height: 34)
+                .offset(y: -2)
+        )
+    }
+
+    private var weatherWidget: some View {
+        ZStack(alignment: .topLeading) {
+            LinearGradient(colors: [Color(red: 0.34, green: 0.46, blue: 0.82),
+                                    Color(red: 0.34, green: 0.27, blue: 0.62)],
+                           startPoint: .topLeading,
+                           endPoint: .bottomTrailing)
+
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 0) {
+                    Text("Cupertino")
+                        .font(.system(size: 11, weight: .semibold))
                     Spacer(minLength: 0)
-                    Capsule().fill(Color.white.opacity(0.35)).frame(width: 20, height: 3)
+                    Image(systemName: "moon.stars.fill")
+                        .font(.system(size: 12))
                 }
-                .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.6)
-            )
+                Spacer(minLength: 0)
+                Text("5°")
+                    .font(.system(size: 44, weight: .regular))
+                Text("Clear")
+                    .font(.system(size: 13, weight: .medium))
+                    .opacity(0.85)
+                Spacer(minLength: 0)
+                Text("H:14°  L:4°")
+                    .font(.system(size: 10, weight: .medium))
+                    .opacity(0.70)
+            }
+            .foregroundColor(.white)
+            .padding(14)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8)
+        )
+    }
+
+    private var calendarWidget: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(weekday)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(Color(red: 0.94, green: 0.26, blue: 0.24))
+            Text(dayNumber)
+                .font(.system(size: 42, weight: .light))
+                .foregroundColor(.black)
+            Spacer(minLength: 0)
+            Text("No Events Today")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundColor(.black.opacity(0.45))
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private var weekday: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEE"
+        return formatter.string(from: Date()).uppercased()
+    }
+
+    private var dayNumber: String {
+        "\(Calendar.current.component(.day, from: Date()))"
     }
 }
 

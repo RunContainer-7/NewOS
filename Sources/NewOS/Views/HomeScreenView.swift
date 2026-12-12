@@ -15,7 +15,7 @@ struct HomeScreenView: View {
     private let iconSize: CGFloat = 64
     private let pageCount = 3
 
-    private var pageOneApps: [NewOSAppID] { Array(NewOSAppID.library.prefix(16)) }
+    private var pageOneApps: [NewOSAppID] { Array(NewOSAppID.library.prefix(20)) }
 
     var body: some View {
         GeometryReader { geo in
@@ -105,7 +105,7 @@ struct HomeScreenView: View {
     // MARK: - Page one
 
     private func pageOne(compact: Bool) -> some View {
-        // A medium widget plus four rows of icons, like iPhone 16 Pro.
+        // A medium widget plus five rows of icons, like iPhone 16 Pro.
         // Short screens keep three rows so nothing clips.
         let apps = compact ? Array(pageOneApps.prefix(12)) : pageOneApps
         return VStack(spacing: compact ? 12 : 18) {
