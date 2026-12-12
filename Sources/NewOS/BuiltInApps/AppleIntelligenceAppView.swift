@@ -28,7 +28,7 @@ struct AppleIntelligenceAppView: View {
                     footer
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 62)
+                .padding(.top, 66)
                 .padding(.bottom, 40)
             }
 
@@ -121,11 +121,12 @@ struct AppleIntelligenceAppView: View {
                 Spacer()
             }
 
-            WritingTextView(text: $writingText)
-                .frame(height: 92)
-                .padding(8)
+            TextField("Type something to improve", text: $writingText)
+                .font(.system(size: 13))
+                .foregroundColor(.white)
+                .padding(10)
                 .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(Color.white.opacity(0.08))
                 )
                 .onChange(of: writingText) { _ in
@@ -156,7 +157,6 @@ struct AppleIntelligenceAppView: View {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(Color(red: 0.30, green: 0.36, blue: 0.70).opacity(0.35))
                 )
-                .transition(.opacity)
             }
 
             Text("These tools use simple on-device rules. They are not Apple's models.")
@@ -197,13 +197,13 @@ struct AppleIntelligenceAppView: View {
             case "Rewrite":
                 let sentences = writingText
                     .split(separator: ".", omittingEmptySubsequences: true)
-                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).capitalized }
+                    .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines).capitalized }
                 writingResult = sentences.joined(separator: ". ") + "."
             default:
                 let first = writingText
                     .split(separator: ".", omittingEmptySubsequences: true)
                     .first
-                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) } ?? writingText
+                    .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) } ?? writingText
                 let words = writingText.split(separator: " ").count
                 writingResult = "\(first). That is the main point. \(words) words in total."
             }
@@ -232,6 +232,7 @@ struct AppleIntelligenceAppView: View {
                 Text("No new notifications. A timer or a permission alert will show here.")
                     .font(.system(size: 12))
                     .foregroundColor(.white.opacity(0.55))
+                    .fixedSize(horizontal: false, vertical: true)
             } else if showSummary {
                 let titles = os.notifications.prefix(3).map { $0.title }
                 Text("\(os.notifications.count) notifications: " + titles.joined(separator: ", ") + ".")
@@ -301,37 +302,5 @@ struct AppleIntelligenceAppView: View {
             .foregroundColor(.white.opacity(0.4))
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 4)
-    }
-}
-
-/// A clear, dark text view for Writing Tools. `TextEditor` on iOS 15 always
-/// paints a white background, so this small bridge keeps the glass readable.
-struct WritingTextView: UIViewRepresentable {
-    @Binding var text: String
-
-    func makeUIView(context: Context) -> UITextView {
-        let view = UITextView()
-        view.backgroundColor = .clear
-        view.textColor = .white
-        view.tintColor = .white
-        view.font = UIFont.systemFont(ofSize: 13)
-        view.textContainerInset = .zero
-        view.delegate = context.coordinator
-        view.text = text
-        return view
-    }
-
-    func updateUIView(_ uiView: UITextView, context: Context) {
-        if uiView.text != text { uiView.text = text }
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
-
-    final class Coordinator: NSObject, UITextViewDelegate {
-        let text: Binding<String>
-        init(text: Binding<String>) { self.text = text }
-        func textViewDidChange(_ textView: UITextView) {
-            text.wrappedValue = textView.text
-        }
     }
 }

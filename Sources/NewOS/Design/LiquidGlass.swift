@@ -16,13 +16,11 @@ private struct GlassTintKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// Dark glass (true) or light glass (false). Set once at the root.
     var glassDarkMode: Bool {
         get { self[GlassDarkModeKey.self] }
         set { self[GlassDarkModeKey.self] = newValue }
     }
 
-    /// User controlled depth of the glass effect, 0.5 ... 1.5.
     var glassIntensity: Double {
         get { self[GlassIntensityKey.self] }
         set { self[GlassIntensityKey.self] = newValue }
@@ -37,8 +35,6 @@ extension EnvironmentValues {
 
 // MARK: - Layer 1: real blur
 
-/// A `UIVisualEffectView` bridge. This is the only way to get a true
-/// backdrop blur on iOS 15, and it matches the iOS 27 Liquid Glass look.
 struct GlassBackground: UIViewRepresentable {
     var dark: Bool
 
@@ -64,26 +60,18 @@ struct GlassBackground: UIViewRepresentable {
 // MARK: - The glass layers
 
 /// Backported Liquid Glass, tuned to iOS 27.
-///
-/// 1. A blurred, adaptive material backdrop with an adjustable tint.
-/// 2. A top-down specular sheen plus a soft bottom bounce light.
-/// 3. A darkened outer rim and a bright inner refraction edge. iOS 27 adds
-///    the darker edge for depth and the stronger highlights for separation.
-/// 4. Spring physics that scale and brighten the glass while it is pressed.
 struct LiquidGlassModifier: ViewModifier {
     @Environment(\.glassDarkMode) private var darkMode
     @Environment(\.glassIntensity) private var environmentIntensity
     @Environment(\.glassTint) private var environmentTint
 
     var cornerRadius: CGFloat = NewOSTheme.cardRadius
-    /// Overrides the environment intensity for this one view.
     var intensity: Double? = nil
     var tint: Color = .clear
     var tintOpacity: Double = 0
     var interactive: Bool = true
     var borderWidth: CGFloat = 1.2
     var hasShadow: Bool = true
-    /// Extra dark fill, useful for readable text over a busy wallpaper.
     var fillOpacity: Double = 0
 
     @State private var isPressed = false
@@ -117,7 +105,6 @@ struct LiquidGlassModifier: ViewModifier {
             .simultaneousGesture(pressGesture, including: interactive ? .all : .none)
     }
 
-    // Layers 1 and 2 live under the content.
     private var backdrop: some View {
         ZStack {
             GlassBackground(dark: darkMode)
@@ -126,7 +113,6 @@ struct LiquidGlassModifier: ViewModifier {
                 Color.black.opacity(darkMode ? fillOpacity : fillOpacity * 0.30)
             }
 
-            // iOS 27 slider: ultraclear on the left, fully tinted on the right.
             if tintAmount > 0 {
                 Color.white.opacity((darkMode ? 0.055 : 0.20) * tintAmount)
                 if darkMode {
@@ -194,7 +180,6 @@ struct LiquidGlassModifier: ViewModifier {
         .allowsHitTesting(false)
     }
 
-    // Layer 4: the brightening while pressed.
     private var pressHighlight: some View {
         shape
             .fill(Color.white.opacity(isPressed ? 0.10 : 0))
@@ -216,7 +201,6 @@ struct LiquidGlassModifier: ViewModifier {
 // MARK: - Modifier sugar
 
 extension View {
-    /// Puts the backported Liquid Glass surface under this view.
     func liquidGlass(cornerRadius: CGFloat = NewOSTheme.cardRadius,
                      intensity: Double? = nil,
                      tint: Color = .clear,
@@ -238,7 +222,6 @@ extension View {
 
 // MARK: - Card container
 
-/// A padded glass card. Most NewOS surfaces are built from this.
 struct LiquidGlassCard<Content: View>: View {
     var cornerRadius: CGFloat = NewOSTheme.cardRadius
     var intensity: Double? = nil
@@ -279,7 +262,6 @@ struct LiquidGlassCard<Content: View>: View {
     }
 }
 
-/// A very light glass row, used inside cards for secondary information.
 struct GlassDivider: View {
     var body: some View {
         Rectangle()

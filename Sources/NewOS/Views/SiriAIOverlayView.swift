@@ -10,7 +10,7 @@ struct SiriAIOverlayView: View {
 
     @State private var messages: [AssistantMessage] = [
         AssistantMessage(isUser: false,
-                         text: "Apple Intelligence here. I work on device. Ask me to open an app, change the wallpaper, or set a timer.")
+                         text: "NewOS Intelligence here. I work offline. Ask me to open an app, change the wallpaper, or set a timer.")
     ]
     @State private var input: String = ""
     @State private var isThinking = false
@@ -51,7 +51,7 @@ struct SiriAIOverlayView: View {
             AIOrbView(size: 38, isActive: true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Apple Intelligence")
+                Text("NewOS Intelligence")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundColor(.white)
                 Text(isThinking ? "Thinking on device…" : os.assistantStatus)
@@ -130,7 +130,7 @@ struct SiriAIOverlayView: View {
         HStack(spacing: 10) {
             EqualizerBars(isActive: true, color: Color(red: 0.65, green: 0.78, blue: 1.0))
 
-            TextField("Ask Apple Intelligence…", text: $input)
+            TextField("Ask NewOS anything…", text: $input)
                 .font(.system(size: 14, weight: .regular))
                 .foregroundColor(.white)
                 .accentColor(.white)

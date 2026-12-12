@@ -223,7 +223,6 @@ final class SystemState: ObservableObject {
         let realBattery = UIDevice.current.batteryLevel
         guard realBattery >= 0 else { return }
         let level = Double(realBattery)
-        // Publish only a real change, so the app does not refresh every second.
         if level != batteryLevel { batteryLevel = level }
         if !hasBatteryReading { hasBatteryReading = true }
     }
