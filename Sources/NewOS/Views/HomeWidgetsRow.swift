@@ -295,7 +295,7 @@ struct ExtraLargeWeatherWidget: View {
                     Text(index == 0 ? "Now" : Self.hourFormatter.string(from: hour.date))
                         .font(.system(size: 9, weight: .medium))
                         .opacity(0.72)
-                    Image(systemName: WeatherCode.symbol(hour.code, isDay: true))
+                    Image(systemName: WeatherCode.symbol(hour.code, isDay: isDay(hour.date)))
                         .font(.system(size: compact ? 10 : 12, weight: .medium))
                     Text("\(Int(hour.temperature.rounded()))°")
                         .font(.system(size: compact ? 10.5 : 12, weight: .semibold))
@@ -304,6 +304,11 @@ struct ExtraLargeWeatherWidget: View {
                 .frame(maxWidth: .infinity)
             }
         }
+    }
+
+    private func isDay(_ date: Date) -> Bool {
+        let hour = Calendar.current.component(.hour, from: date)
+        return hour >= 6 && hour < 19
     }
 
     private func forecastBlock(_ snapshot: WeatherSnapshot) -> some View {

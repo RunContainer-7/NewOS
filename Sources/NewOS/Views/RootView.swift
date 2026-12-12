@@ -52,7 +52,10 @@ struct RootView: View {
                 LockScreenView()
                     .transition(.opacity)
             } else if os.hasOpenApp {
+                // The switcher shows its own snapshots. Hide the live app so its
+                // text cannot ghost through the switcher backdrop.
                 appLayer
+                    .opacity(os.isAppSwitcherOpen ? 0 : 1)
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
             } else {
                 HomeScreenView()
@@ -123,6 +126,7 @@ struct RootView: View {
 
     // MARK: - System chrome
 
+    /// The status bar and the Dynamic Island.
     private var chrome: some View {
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
@@ -175,6 +179,8 @@ struct RootView: View {
 
 // MARK: - Corner swipe catcher
 
+/// A transparent strip in the top-right corner. A short downward drag
+/// opens Control Center, like the real OS.
 struct CornerSwipeCatcher: View {
     var onPull: () -> Void
 
@@ -206,6 +212,7 @@ struct CornerSwipeCatcher: View {
 
 // MARK: - Home indicator
 
+/// The bar at the bottom of the screen.
 /// Swipe up to unlock, leave an app or close Control Center.
 /// Swipe up and hold to open the app switcher.
 /// Long press to talk to the assistant.
