@@ -184,8 +184,8 @@ struct ExtraLargeWeatherWidget: View {
                 GlassBackground(dark: false)
 
                 LinearGradient(
-                    colors: [Color(red: 0.34, green: 0.50, blue: 0.74).opacity(0.38),
-                             Color(red: 0.12, green: 0.19, blue: 0.36).opacity(0.30)],
+                    colors: [Color(red: 0.16, green: 0.38, blue: 0.70).opacity(0.62),
+                             Color(red: 0.04, green: 0.14, blue: 0.34).opacity(0.55)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )

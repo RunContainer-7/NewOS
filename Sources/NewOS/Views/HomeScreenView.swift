@@ -194,15 +194,15 @@ struct HomeScreenView: View {
             Capsule()
                 .fill(.ultraThinMaterial)
                 .environment(\.colorScheme, .dark)
-                .opacity(0.72)
+                .opacity(0.58)
         )
         .overlay(
-            Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.7)
+            Capsule().strokeBorder(Color.white.opacity(0.11), lineWidth: 0.6)
         )
         .overlay(
-            Capsule().strokeBorder(Color.black.opacity(0.18), lineWidth: 1.6)
+            Capsule().strokeBorder(Color.black.opacity(0.12), lineWidth: 1.2)
         )
-        .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
+        .shadow(color: .black.opacity(0.16), radius: 16, y: 7)
     }
 
     // MARK: - App Library

@@ -1,6 +1,7 @@
 import SwiftUI
 import MediaPlayer
 import AVKit
+import AVFoundation
 import UIKit
 
 /// Control Center in the iOS 26 style: glass modules over a blurred wallpaper,
@@ -34,27 +35,39 @@ struct ControlCenterView: View {
                     }
                     .frame(width: 80)
 
-                    SystemVolumeSlider()
-                        .frame(width: 190, height: 80)
-                        .rotationEffect(.degrees(-90))
-                        .frame(width: 80, height: 190)
+                    CCVolumeSlider()
+                        .frame(width: 80)
 
                     VStack(spacing: 10) {
-                        CCToggle(symbolName: "moon.fill",
-                                 isOn: os.isDarkMode,
-                                 tint: Color(red: 0.36, green: 0.34, blue: 0.98)) {
-                            os.toggleDarkMode()
+                        HStack(spacing: 10) {
+                            CCToggle(symbolName: "moon.fill",
+                                     isOn: os.isDarkMode,
+                                     tint: Color(red: 0.34, green: 0.38, blue: 1.00)) {
+                                os.toggleDarkMode()
+                            }
+                            CCToggle(symbolName: "flashlight.off.fill",
+                                     isOn: os.isFlashlightOn,
+                                     tint: Color(white: 0.90)) {
+                                os.toggleFlashlight()
+                                Torch.set(os.isFlashlightOn)
+                            }
                         }
-                        CCToggle(symbolName: "flashlight.off.fill",
-                                 isOn: os.isFlashlightOn,
-                                 tint: Color(white: 0.92)) {
-                            os.toggleFlashlight()
-                            Torch.set(os.isFlashlightOn)
+                        HStack(spacing: 10) {
+                            CCToggle(symbolName: "timer",
+                                     isOn: os.timerIsRunning,
+                                     tint: Color(red: 1.00, green: 0.58, blue: 0.12)) {
+                                os.open(.clock)
+                            }
+                            CCToggle(symbolName: "plus.forwardslash.minus",
+                                     isOn: false,
+                                     tint: Color(red: 1.00, green: 0.58, blue: 0.12)) {
+                                os.open(.calculator)
+                            }
                         }
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .frame(height: 190)
+                .frame(height: 200)
 
                 mirroringPill
 
@@ -99,7 +112,7 @@ struct ControlCenterView: View {
         ZStack {
             MeshWallpaperView(style: os.wallpaperStyle, animationEnabled: false)
                 .blur(radius: 38, opaque: true)
-            Color.black.opacity(0.28)
+            Color.black.opacity(0.36)
         }
         .ignoresSafeArea()
     }
@@ -340,7 +353,10 @@ private struct CCSlider: View {
                     .fill(Color.white.opacity(0.14))
 
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .fill(Color.white.opacity(0.92))
+                    .fill(
+                        LinearGradient(colors: [Color.white, Color(white: 0.88)],
+                                       startPoint: .top, endPoint: .bottom)
+                    )
                     .frame(height: max(36, geo.size.height * min(1, max(0, value))))
 
                 VStack {
@@ -368,17 +384,80 @@ private struct CCSlider: View {
     }
 }
 
-// MARK: - System volume
+// MARK: - Volume
 
-private struct SystemVolumeSlider: UIViewRepresentable {
-    func makeUIView(context: Context) -> MPVolumeView {
-        let view = MPVolumeView()
-        view.showsRouteButton = false
-        view.tintColor = .white
-        return view
+/// A vertical volume slider. It reads the real system volume and writes it
+/// back through the media player slider, so it matches the hardware buttons.
+final class SystemVolume: ObservableObject {
+    @Published private(set) var value: Double = 0.5
+
+    private let writer = MPVolumeView(frame: CGRect(x: -2000, y: -2000, width: 200, height: 32))
+    private var observation: NSKeyValueObservation?
+
+    init() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setActive(true)
+        value = Double(session.outputVolume)
+        observation = session.observe(\.outputVolume, options: [.new]) { [weak self] session, _ in
+            let level = Double(session.outputVolume)
+            DispatchQueue.main.async {
+                self?.value = level
+            }
+        }
     }
 
-    func updateUIView(_ uiView: MPVolumeView, context: Context) {}
+    func set(_ newValue: Double) {
+        let clamped = min(1, max(0, newValue))
+        value = clamped
+        if let slider = volumeSlider {
+            slider.value = Float(clamped)
+        }
+    }
+
+    private var volumeSlider: UISlider? {
+        writer.layoutIfNeeded()
+        return writer.subviews.compactMap { $0 as? UISlider }.first
+    }
+}
+
+private struct CCVolumeSlider: View {
+    @StateObject private var volume = SystemVolume()
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .bottom) {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(Color.white.opacity(0.13))
+
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(
+                        LinearGradient(colors: [Color.white, Color(white: 0.86)],
+                                       startPoint: .top, endPoint: .bottom)
+                    )
+                    .frame(height: max(36, geo.size.height * CGFloat(volume.value)))
+
+                VStack {
+                    Spacer()
+                    Image(systemName: "speaker.wave.2.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(Color.black.opacity(0.55))
+                        .padding(.bottom, 15)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.6)
+            )
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { gesture in
+                        volume.set(1 - Double(gesture.location.y / max(1, geo.size.height)))
+                    }
+            )
+        }
+    }
 }
 
 // MARK: - Toggle
@@ -391,18 +470,24 @@ private struct CCToggle: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbolName)
-                .font(.system(size: 21, weight: .semibold))
-                .foregroundColor(isOn ? .white : Color.white.opacity(0.85))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .fill(isOn ? tint.opacity(0.85) : Color.white.opacity(0.14))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
-                )
+            ZStack {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(Color.white.opacity(0.10))
+
+                Image(systemName: symbolName)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundColor(isOn ? .white : Color.white.opacity(0.92))
+                    .frame(width: 46, height: 46)
+                    .background(
+                        Circle()
+                            .fill(isOn ? tint.opacity(0.95) : Color.white.opacity(0.14))
+                    )
+            }
+            .overlay(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .buttonStyle(IconButtonStyle())
     }

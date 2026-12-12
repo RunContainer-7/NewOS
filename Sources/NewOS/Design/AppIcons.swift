@@ -194,7 +194,7 @@ private struct MessagesIconArt: View {
 
             MessageBubbleShape()
                 .fill(glyphWhite)
-                .frame(width: 70, height: 62)
+                .frame(width: 72, height: 64)
                 .offset(y: -1)
                 .shadow(color: Color.black.opacity(0.14), radius: 2, y: 1.5)
         }
@@ -542,26 +542,26 @@ private struct CalculatorIconArt: View {
                 .frame(width: 66, height: 74)
                 .shadow(color: Color.black.opacity(0.22), radius: 3, y: 2)
 
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(Color(white: 0.30))
-                .frame(width: 50, height: 14)
-                .offset(y: -25)
+            RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                .fill(Color(white: 0.32))
+                .frame(width: 50, height: 12)
+                .offset(y: -28.5)
 
-            VStack(spacing: 5) {
+            VStack(spacing: 4) {
                 ForEach(0..<4, id: \.self) { _ in
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
                         ForEach(0..<3, id: \.self) { _ in
-                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            RoundedRectangle(cornerRadius: 2.6, style: .continuous)
                                 .fill(Color(white: 0.87))
-                                .frame(width: 12, height: 10)
+                                .frame(width: 12, height: 9)
                         }
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        RoundedRectangle(cornerRadius: 2.6, style: .continuous)
                             .fill(Color(red: 1.00, green: 0.62, blue: 0.12))
-                            .frame(width: 12, height: 10)
+                            .frame(width: 12, height: 9)
                     }
                 }
             }
-            .offset(y: 7)
+            .offset(y: 11)
         }
     }
 }
@@ -718,31 +718,31 @@ private struct ShortcutsIconArt: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing)
 
             // Back diamond: pink to violet glass.
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(LinearGradient(colors: [Color(red: 1.00, green: 0.40, blue: 0.63),
-                                              Color(red: 0.52, green: 0.33, blue: 0.94)],
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(LinearGradient(colors: [Color(red: 1.00, green: 0.30, blue: 0.58),
+                                              Color(red: 0.36, green: 0.22, blue: 0.96)],
                                      startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 44, height: 44)
+                .frame(width: 46, height: 46)
                 .rotationEffect(.degrees(45))
-                .offset(x: 11, y: -11)
+                .offset(x: 13, y: -13)
                 .shadow(color: Color(red: 0.55, green: 0.30, blue: 0.95).opacity(0.35),
                         radius: 5, y: 2)
 
             // Front diamond: warm to cool glass, slightly translucent.
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(LinearGradient(colors: [Color(red: 1.00, green: 0.47, blue: 0.36),
-                                              Color(red: 0.30, green: 0.82, blue: 0.92)],
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(LinearGradient(colors: [Color(red: 1.00, green: 0.38, blue: 0.26),
+                                              Color(red: 0.10, green: 0.78, blue: 0.95)],
                                      startPoint: .topTrailing, endPoint: .bottomLeading))
-                .frame(width: 44, height: 44)
+                .frame(width: 46, height: 46)
                 .rotationEffect(.degrees(45))
-                .offset(x: -9, y: 11)
-                .opacity(0.94)
+                .offset(x: -11, y: 13)
+                .opacity(0.96)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.8)
-                        .frame(width: 44, height: 44)
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.26), lineWidth: 0.8)
+                        .frame(width: 46, height: 46)
                         .rotationEffect(.degrees(45))
-                        .offset(x: -9, y: 11)
+                        .offset(x: -11, y: 13)
                 )
                 .shadow(color: Color.black.opacity(0.25), radius: 4, y: 2)
         }
@@ -816,11 +816,11 @@ private struct RemindersIconArt: View {
                 ForEach(0..<3, id: \.self) { index in
                     HStack(spacing: 8) {
                         Circle()
-                            .strokeBorder(rings[index], lineWidth: 4)
-                            .frame(width: 16, height: 16)
+                            .strokeBorder(rings[index], lineWidth: 3.4)
+                            .frame(width: 16.5, height: 16.5)
                         Capsule()
                             .fill(Color(white: 0.78))
-                            .frame(width: 48, height: 2.6)
+                            .frame(width: 51, height: 2.4)
                     }
                 }
             }
@@ -998,8 +998,8 @@ private struct WeatherIconArt: View {
                 .fill(LinearGradient(colors: [Color(red: 1.00, green: 0.88, blue: 0.44),
                                               Color(red: 1.00, green: 0.76, blue: 0.24)],
                                      startPoint: .top, endPoint: .bottom))
-                .frame(width: 44, height: 44)
-                .offset(x: 15, y: -14)
+                .frame(width: 42, height: 42)
+                .offset(x: 18, y: -19)
                 .shadow(color: Color(red: 1.00, green: 0.80, blue: 0.30).opacity(0.55),
                         radius: 10)
 
