@@ -20,6 +20,17 @@ enum DeviceInfo {
 
     static var model: String { UIDevice.current.model }
 
+    /// The models that have an Action Button instead of a mute switch.
+    static var hasActionButton: Bool {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        let buttonModels = ["iPhone16,1", "iPhone16,2", "iPhone17,1",
+                            "iPhone17,2", "iPhone17,5"]
+        return buttonModels.contains(machineName) || machineName.hasPrefix("iPhone18,")
+        #endif
+    }
+
     static var identifier: String { UIDevice.current.identifierForVendor?.uuidString ?? "Unknown" }
 
     static var storage: (used: String, total: String, fraction: Double) {

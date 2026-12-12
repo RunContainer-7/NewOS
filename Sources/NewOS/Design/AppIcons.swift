@@ -19,7 +19,7 @@ struct NewOSAppIcon: View {
                 .environment(\.colorScheme, .dark)
 
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(Color.black.opacity(0.16))
+                .fill(Color.black.opacity(0.20))
 
             // A cool reflection from the blue wallpaper, stronger at the top.
             RoundedRectangle(cornerRadius: radius, style: .continuous)

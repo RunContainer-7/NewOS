@@ -17,8 +17,10 @@ struct SettingsAppView: View {
 
     @State private var page: SettingsPage = SettingsPage.smokeInitialPage
     @State private var search = ""
+    @State private var showSearchMode = false
     @State private var showResetAlert = false
-    @State private var automatic = false
+    @FocusState private var searchFocused: Bool
+    @AppStorage("newos.appearance.automatic") private var automatic = false
 
     private let sideMargin: CGFloat = 20
     private let cardRadius: CGFloat = 26
@@ -43,9 +45,19 @@ struct SettingsAppView: View {
                             pageContent
                         }
                     }
-                    .padding(.bottom, 48)
+                    .padding(.bottom, page == .root ? 92 : 48)
                 }
                 .id(page)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if page == .root {
+                searchDock
+            }
+        }
+        .overlay {
+            if showSearchMode {
+                searchModeView
             }
         }
         .alert(isPresented: $showResetAlert) {
@@ -54,7 +66,7 @@ struct SettingsAppView: View {
                 message: Text("This returns the Liquid Glass look and haptics to their defaults."),
                 primaryButton: .destructive(Text("Reset")) {
                     os.setGlassIntensity(1.0)
-                    os.setGlassTint(0.28)
+                    os.setGlassTint(0.50)
                     os.hapticsEnabled = true
                 },
                 secondaryButton: .cancel()
@@ -96,10 +108,6 @@ struct SettingsAppView: View {
 
     @ViewBuilder
     private var rootContent: some View {
-        searchField
-            .padding(.horizontal, sideMargin)
-            .padding(.top, 4)
-
         if search.isEmpty {
             profileCard
             connectivityCard
@@ -120,6 +128,7 @@ struct SettingsAppView: View {
                 .foregroundColor(.secondary)
             TextField("Search", text: $search)
                 .font(.system(size: 17))
+                .focused($searchFocused)
                 .textInputAutocapitalization(.never)
                 .disableAutocorrection(true)
             if !search.isEmpty {
@@ -138,6 +147,90 @@ struct SettingsAppView: View {
             RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .fill(Color(uiColor: .tertiarySystemFill))
         )
+    }
+
+    /// The floating search bar sits at the bottom of the root page, as in iOS 27.
+    /// It opens a full search screen, so the keyboard can never cover the field.
+    private var searchDock: some View {
+        Button {
+            withAnimation(NewOSTheme.panel) { showSearchMode = true }
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 15, weight: .semibold))
+                Text("Search")
+                    .font(.system(size: 17))
+                Spacer(minLength: 0)
+            }
+            .foregroundColor(.secondary)
+            .padding(.horizontal, 11)
+            .frame(height: 38)
+            .background(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(Color(uiColor: .tertiarySystemFill))
+            )
+            .padding(4)
+            .background(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(.ultraThinMaterial)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 0.5)
+            )
+            .shadow(color: .black.opacity(0.16), radius: 12, y: 4)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, sideMargin)
+        .padding(.bottom, 16)
+    }
+
+    private var searchModeView: some View {
+        ZStack {
+            groupedColor.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    searchField
+                    Button("Cancel") { closeSearch() }
+                        .font(.system(size: 17))
+                        .foregroundColor(Color(uiColor: .systemBlue))
+                }
+                .padding(.horizontal, sideMargin)
+                .padding(.top, 60)
+                .padding(.bottom, 10)
+
+                ScrollView(.vertical, showsIndicators: false) {
+                    if search.trimmingCharacters(in: .whitespaces).isEmpty {
+                        Text("Search for a setting.")
+                            .font(.system(size: 15))
+                            .foregroundColor(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, sideMargin + 4)
+                            .padding(.top, 24)
+                    } else {
+                        searchResults
+                    }
+                    Color.clear.frame(height: 40)
+                }
+                .id("settings-search")
+            }
+        }
+        .transition(.opacity)
+        .zIndex(8)
+        .onAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                searchFocused = true
+            }
+        }
+    }
+
+    private func closeSearch() {
+        searchFocused = false
+        withAnimation(NewOSTheme.panel) {
+            showSearchMode = false
+            search = ""
+        }
     }
 
     // MARK: - Profile
@@ -254,6 +347,14 @@ struct SettingsAppView: View {
                       tint: Color(red: 0.00, green: 0.48, blue: 1.00),
                       title: "Accessibility") {
                 openSystemSettings()
+            }
+            if DeviceInfo.hasActionButton {
+                divider
+                rowButton(icon: "button.programmable",
+                          tint: Color(red: 0.00, green: 0.48, blue: 1.00),
+                          title: "Action Button") {
+                    openSystemSettings()
+                }
             }
             divider
             rowButton(icon: "circle.lefthalf.filled",
@@ -485,11 +586,7 @@ struct SettingsAppView: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: rowHeight)
                 .onChange(of: automatic) { isOn in
-                    guard isOn else { return }
-                    let hour = Calendar.current.component(.hour, from: Date())
-                    withAnimation(NewOSTheme.panel) {
-                        os.isDarkMode = hour >= 19 || hour < 7
-                    }
+                    if isOn { syncAutomaticTheme() }
                 }
             }
 
@@ -538,12 +635,16 @@ struct SettingsAppView: View {
             }
             .padding(.top, 24)
         }
+        .onAppear { syncAutomaticTheme() }
     }
 
-    /// Eight apps for the small Home Screen preview in Appearance.
-    private let appearancePreviewApps: [NewOSAppID] = [.phone, .messages, .mail,
-                                                       .facetime, .weather, .maps,
-                                                       .music, .settings]
+    private func syncAutomaticTheme() {
+        guard automatic else { return }
+        let hour = Calendar.current.component(.hour, from: Date())
+        withAnimation(NewOSTheme.panel) {
+            os.isDarkMode = hour >= 19 || hour < 7
+        }
+    }
 
     private func themeOption(title: String, dark: Bool) -> some View {
         let selected = os.isDarkMode == dark
@@ -558,46 +659,21 @@ struct SettingsAppView: View {
                 ZStack(alignment: .top) {
                     WallpaperThumbnail(style: os.wallpaperStyle)
                     Rectangle()
-                        .fill(dark ? Color.black.opacity(0.46) : Color.white.opacity(0.52))
+                        .fill(dark ? Color.black.opacity(0.44) : Color.white.opacity(0.55))
 
-                    VStack(spacing: 0) {
-                        HStack(spacing: 3) {
-                            Text("9:41")
-                                .font(.system(size: 8, weight: .semibold))
-                            Spacer(minLength: 0)
-                            Image(systemName: "wifi")
-                                .font(.system(size: 6, weight: .semibold))
-                            Image(systemName: "battery.100")
-                                .font(.system(size: 7))
-                        }
-                        .foregroundColor(dark ? .white : .black.opacity(0.85))
-                        .padding(.horizontal, 9)
-                        .padding(.top, 8)
-
-                        LazyVGrid(columns: Array(repeating: GridItem(.fixed(17), spacing: 7),
-                                                 count: 4),
-                                  spacing: 7) {
-                            ForEach(appearancePreviewApps, id: \.self) { app in
-                                NewOSAppIcon(app: app, size: 17)
-                            }
-                        }
-                        .padding(.top, 16)
-
-                        Spacer(minLength: 0)
-
-                        HStack(spacing: 7) {
-                            ForEach(NewOSAppID.defaultDock, id: \.self) { app in
-                                NewOSAppIcon(app: app, size: 17)
-                            }
-                        }
-                        .padding(6)
-                        .background(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(dark ? Color.white.opacity(0.14)
-                                           : Color.white.opacity(0.50))
-                        )
-                        .padding(.bottom, 9)
+                    VStack(spacing: 3) {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 7, weight: .semibold))
+                            .opacity(0.75)
+                        Text(TimeFormat.clock(Date()))
+                            .font(.system(size: 22, weight: .regular, design: .rounded))
+                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            .fill(Color.white.opacity(dark ? 0.16 : 0.42))
+                            .frame(width: 64, height: 16)
                     }
+                    .foregroundColor(.white)
+                    .shadow(color: .black.opacity(dark ? 0.25 : 0.12), radius: 3, y: 1)
+                    .padding(.top, 20)
                 }
                 .frame(width: 116, height: 196)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))

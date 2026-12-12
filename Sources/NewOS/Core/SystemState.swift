@@ -18,7 +18,7 @@ final class SystemState: ObservableObject {
         }
     }
     @Published var glassIntensity = 1.0
-    @Published var glassTint = 0.28
+    @Published var glassTint = 0.50
     @Published var isDarkMode = true
     @Published var isFlashlightOn = false
     @Published var isIslandExpanded = false
@@ -223,6 +223,7 @@ final class SystemState: ObservableObject {
         let realBattery = UIDevice.current.batteryLevel
         guard realBattery >= 0 else { return }
         let level = Double(realBattery)
+        // Publish only a real change, so the app does not refresh every second.
         if level != batteryLevel { batteryLevel = level }
         if !hasBatteryReading { hasBatteryReading = true }
     }

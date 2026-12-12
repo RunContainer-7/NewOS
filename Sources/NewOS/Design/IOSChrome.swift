@@ -55,7 +55,7 @@ struct IOSStatusBar: View {
         }
         .foregroundColor(tint)
         .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
-        .padding(.horizontal, 34)
+        .padding(.horizontal, 44)
         .frame(height: 28)
         .padding(.top, 6)
         .allowsHitTesting(false)

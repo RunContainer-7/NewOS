@@ -41,9 +41,26 @@ struct RootView: View {
         .preferredColorScheme(os.isDarkMode ? .dark : .light)
         .edgesIgnoringSafeArea(.all)
         .onAppear { SmokeTour.startIfNeeded(os) }
+        .modifier(SystemBottomEdgeDeferral())
     }
 
-    // MARK: - Layers
+    /// Hide the real home indicator and give the app the first bottom swipe on
+/// iOS 16 and later. The simulated home bar then owns the gesture, so the
+/// phone's SpringBoard gesture does not fight it. iOS 15 keeps the system bar.
+private struct SystemBottomEdgeDeferral: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 16.0, *) {
+            content
+                .defersSystemGestures(on: .bottom)
+                .persistentSystemOverlays(.hidden)
+        } else {
+            content
+        }
+    }
+}
+
+// MARK: - Layers
 
     @ViewBuilder
     private var contentLayer: some View {
