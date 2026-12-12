@@ -142,14 +142,21 @@ private struct SwitcherHomePreview: View {
                                  Color(red: 0.08, green: 0.28, blue: 0.72)])
                     widgetBlock([Color(white: 0.22), Color(white: 0.08)])
                 }
-                .frame(height: 58)
+                .frame(height: 92)
 
                 LazyVGrid(
                     columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 4),
                     spacing: 8
                 ) {
-                    ForEach(NewOSAppID.library.prefix(8)) { app in
-                        NewOSAppIcon(app: app, size: 27)
+                    ForEach(NewOSAppID.library.prefix(16)) { app in
+                        VStack(spacing: 3) {
+                            NewOSAppIcon(app: app, size: 44)
+                            Text(app.shortTitle)
+                                .font(.system(size: 6, weight: .regular))
+                                .foregroundColor(.white.opacity(0.9))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
                     }
                 }
 
@@ -157,13 +164,24 @@ private struct SwitcherHomePreview: View {
 
                 HStack(spacing: 12) {
                     ForEach(NewOSAppID.defaultDock) { app in
-                        NewOSAppIcon(app: app, size: 27)
+                        NewOSAppIcon(app: app, size: 44)
                     }
                 }
                 .padding(.horizontal, 14)
-                .frame(height: 50)
+                .frame(height: 58)
                 .background(Capsule().fill(Color.white.opacity(0.13)))
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.6))
+
+                HStack(spacing: 4) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 6, weight: .semibold))
+                    Text("Search")
+                        .font(.system(size: 7, weight: .medium))
+                }
+                .foregroundColor(.white.opacity(0.85))
+                .padding(.horizontal, 10)
+                .frame(height: 18)
+                .background(Capsule().fill(Color.white.opacity(0.16)))
 
                 HStack(spacing: 5) {
                     ForEach(0..<3, id: \.self) { index in

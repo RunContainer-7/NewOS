@@ -15,6 +15,7 @@ struct WeatherSnapshot: Equatable {
     var low: Double
     var place: String
     var daily: [WeatherDay]
+    var hourly: [WeatherHour]
 }
 
 struct WeatherDay: Identifiable, Equatable {
@@ -23,6 +24,13 @@ struct WeatherDay: Identifiable, Equatable {
     var code: Int
     var high: Double
     var low: Double
+}
+
+struct WeatherHour: Identifiable, Equatable {
+    var id: Date { date }
+    var date: Date
+    var temperature: Double
+    var code: Int
 }
 
 final class WeatherStore: NSObject, ObservableObject, CLLocationManagerDelegate {
@@ -102,7 +110,7 @@ final class WeatherStore: NSObject, ObservableObject, CLLocationManagerDelegate 
         error = nil
         let lat = location.coordinate.latitude
         let lon = location.coordinate.longitude
-        let urlString = "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7"
+        let urlString = "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7"
         guard let url = URL(string: urlString) else { return }
         URLSession.shared.dataTask(with: url) { [weak self] data, _, error in
             DispatchQueue.main.async {
@@ -129,6 +137,7 @@ final class WeatherStore: NSObject, ObservableObject, CLLocationManagerDelegate 
 
 private struct OpenMeteoResponse: Decodable {
     struct Current: Decodable {
+        let time: String
         let temperature_2m: Double
         let relative_humidity_2m: Int
         let apparent_temperature: Double
@@ -145,8 +154,15 @@ private struct OpenMeteoResponse: Decodable {
         let temperature_2m_min: [Double]
     }
 
+    struct Hourly: Decodable {
+        let time: [String]
+        let temperature_2m: [Double]
+        let weather_code: [Int]
+    }
+
     let current: Current
     let daily: Daily
+    let hourly: Hourly
 
     func snapshot(place: String) -> WeatherSnapshot {
         let formatter = DateFormatter()
@@ -162,6 +178,23 @@ private struct OpenMeteoResponse: Decodable {
                                    high: daily.temperature_2m_max[index],
                                    low: daily.temperature_2m_min[index]))
         }
+        let hourFormatter = DateFormatter()
+        hourFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm"
+        let anchor = String(current.time.prefix(13)) + ":00"
+        var hours: [WeatherHour] = []
+        if let start = hourly.time.firstIndex(where: { $0 >= anchor }) {
+            let end = min(start + 8, hourly.time.count)
+            if start < end {
+                for index in start..<end {
+                    guard index < hourly.temperature_2m.count,
+                          index < hourly.weather_code.count,
+                          let date = hourFormatter.date(from: hourly.time[index]) else { continue }
+                    hours.append(WeatherHour(date: date,
+                                             temperature: hourly.temperature_2m[index],
+                                             code: hourly.weather_code[index]))
+                }
+            }
+        }
         return WeatherSnapshot(temperature: current.temperature_2m,
                                apparent: current.apparent_temperature,
                                humidity: current.relative_humidity_2m,
@@ -172,7 +205,8 @@ private struct OpenMeteoResponse: Decodable {
                                high: days.first?.high ?? current.temperature_2m,
                                low: days.first?.low ?? current.temperature_2m,
                                place: place,
-                               daily: days)
+                               daily: days,
+                               hourly: hours)
     }
 }
 

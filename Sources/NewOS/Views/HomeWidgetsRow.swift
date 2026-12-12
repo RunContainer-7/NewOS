@@ -157,6 +157,12 @@ struct ExtraLargeWeatherWidget: View {
         return formatter
     }()
 
+    private static let hourFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "ha"
+        return formatter
+    }()
+
     var body: some View {
         Button {
             os.open(.weather)
@@ -180,6 +186,8 @@ struct ExtraLargeWeatherWidget: View {
                         temperatureBlock(snapshot)
                         rule
                         statsBlock(snapshot)
+                        rule
+                        hourlyBlock(snapshot)
                         rule
                         forecastBlock(snapshot)
                     } else {
@@ -279,6 +287,25 @@ struct ExtraLargeWeatherWidget: View {
         .frame(maxWidth: .infinity)
     }
 
+    private func hourlyBlock(_ snapshot: WeatherSnapshot) -> some View {
+        let hours = Array(snapshot.hourly.prefix(compact ? 6 : 8))
+        return HStack(spacing: 0) {
+            ForEach(Array(hours.enumerated()), id: \.element.id) { index, hour in
+                VStack(spacing: compact ? 3 : 4) {
+                    Text(index == 0 ? "Now" : Self.hourFormatter.string(from: hour.date))
+                        .font(.system(size: 9, weight: .medium))
+                        .opacity(0.72)
+                    Image(systemName: WeatherCode.symbol(hour.code, isDay: true))
+                        .font(.system(size: compact ? 10 : 12, weight: .medium))
+                    Text("\(Int(hour.temperature.rounded()))°")
+                        .font(.system(size: compact ? 10.5 : 12, weight: .semibold))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
     private func forecastBlock(_ snapshot: WeatherSnapshot) -> some View {
         let days = Array(snapshot.daily.prefix(compact ? 4 : 7))
         return VStack(spacing: 0) {
@@ -302,7 +329,7 @@ struct ExtraLargeWeatherWidget: View {
                 }
                 .font(.system(size: compact ? 11 : 12.5))
                 .foregroundColor(.white)
-                .frame(height: compact ? 22 : 27)
+                .frame(height: compact ? 24 : 32)
 
                 if index < days.count - 1 {
                     Rectangle()

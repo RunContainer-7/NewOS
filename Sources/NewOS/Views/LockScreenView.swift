@@ -137,21 +137,9 @@ struct LockScreenView: View {
     // MARK: - Widgets
 
     private var widgets: some View {
+        // iOS 27 shows no Lock Screen widgets by default. Only Now Playing
+        // appears here, and only while something is queued.
         HStack(spacing: 8) {
-            widgetChip {
-                HStack(spacing: 7) {
-                    batteryRing
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(os.hasBatteryReading ? "\(Int(os.batteryLevel * 100))%" : "—")
-                            .font(.system(size: 15, weight: .semibold))
-                        Text(DeviceInfo.isCharging ? "Charging" : "Battery")
-                            .font(.system(size: 10))
-                            .foregroundColor(.white.opacity(0.6))
-                    }
-                    Spacer(minLength: 0)
-                }
-            }
-
             if music.hasItem {
                 widgetChip {
                     HStack(spacing: 7) {
