@@ -357,7 +357,7 @@ private struct CCSlider: View {
                         LinearGradient(colors: [Color.white, Color(white: 0.88)],
                                        startPoint: .top, endPoint: .bottom)
                     )
-                    .frame(height: max(36, geo.size.height * min(1, max(0, value))))
+                    .frame(height: max(0, geo.size.height * min(1, max(0, value))))
 
                 VStack {
                     Spacer()
@@ -391,7 +391,7 @@ private struct CCSlider: View {
 final class SystemVolume: ObservableObject {
     @Published private(set) var value: Double = 0.5
 
-    private let writer = MPVolumeView(frame: CGRect(x: -2000, y: -2000, width: 200, height: 32))
+    private let writer = MPVolumeView(frame: CGRect(x: 0, y: 0, width: 200, height: 32))
     private var observation: NSKeyValueObservation?
 
     init() {
@@ -404,6 +404,20 @@ final class SystemVolume: ObservableObject {
                 self?.value = level
             }
         }
+        attachWriter()
+    }
+
+    deinit {
+        writer.removeFromSuperview()
+    }
+
+    /// The media player only exists when it is in a window, so park it off
+    /// screen. The system slider then accepts our writes.
+    private func attachWriter() {
+        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              let window = scene.windows.first else { return }
+        writer.frame = CGRect(x: -3000, y: -3000, width: 200, height: 32)
+        window.addSubview(writer)
     }
 
     func set(_ newValue: Double) {

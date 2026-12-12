@@ -8,7 +8,7 @@ struct NewOSAppIcon: View {
     let app: NewOSAppID
     var size: CGFloat = 60
 
-    private var radius: CGFloat { size * 0.234 }
+    private var radius: CGFloat { size * 0.228 }
 
     var body: some View {
         art
@@ -225,12 +225,12 @@ private struct MailIconArt: View {
             .shadow(color: Color.black.opacity(0.14), radius: 2, y: 1.5)
 
             Path { p in
-                p.addRoundedRect(in: CGRect(x: 20.5, y: 32.5, width: 59, height: 36),
+                p.addRoundedRect(in: CGRect(x: 21.5, y: 33.5, width: 57, height: 34),
                                  cornerSize: CGSize(width: 4, height: 4),
                                  style: .continuous)
             }
-            .fill(LinearGradient(colors: [Color(red: 0.72, green: 0.88, blue: 0.98),
-                                          Color(red: 0.55, green: 0.79, blue: 0.96)],
+            .fill(LinearGradient(colors: [Color(red: 0.60, green: 0.82, blue: 0.97),
+                                          Color(red: 0.42, green: 0.70, blue: 0.94)],
                                  startPoint: .top, endPoint: .bottom))
             .frame(width: 100, height: 100)
 
@@ -688,18 +688,18 @@ private struct MusicIconArt: View {
 
                 RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                     .fill(glyphWhite)
-                    .frame(width: 32, height: 9)
+                    .frame(width: 33, height: 7.5)
                     .rotationEffect(.degrees(-10))
                     .offset(y: -21)
 
                 Ellipse()
                     .fill(glyphWhite)
-                    .frame(width: 17, height: 12)
+                    .frame(width: 19, height: 13)
                     .rotationEffect(.degrees(-22))
                     .offset(x: -18, y: 15)
                 Ellipse()
                     .fill(glyphWhite)
-                    .frame(width: 17, height: 12)
+                    .frame(width: 19, height: 13)
                     .rotationEffect(.degrees(-22))
                     .offset(x: 9, y: 19)
             }
