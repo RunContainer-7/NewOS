@@ -8,6 +8,8 @@ struct IOSStatusBar: View {
     @EnvironmentObject private var clock: ClockState
     @ObservedObject private var network = NetworkInfo.shared
     var tint: Color = .white
+    /// The Lock Screen has no time in the status bar; the big clock owns it.
+    var showTime: Bool = true
 
     private var timeText: String {
         TimeFormat.clock(clock.now)
@@ -15,9 +17,11 @@ struct IOSStatusBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(timeText)
-                .font(.system(size: 16, weight: .semibold))
-                .kerning(0.1)
+            if showTime {
+                Text(timeText)
+                    .font(.system(size: 16, weight: .semibold))
+                    .kerning(0.1)
+            }
 
             Spacer(minLength: 0)
 
@@ -103,6 +107,7 @@ struct IOSHomeIndicator: View {
 
 // MARK: - Search pill
 
+/// The small "Search" pill that sits under the dock in iOS 16 and later.
 struct IOSSearchPill: View {
     var action: () -> Void
 
@@ -134,6 +139,7 @@ struct IOSSearchPill: View {
 
 // MARK: - Dynamic Island
 
+/// The black island at the top of the screen, with live music and the timer.
 struct IOSDynamicIsland: View {
     @EnvironmentObject private var os: NewOSState
     @EnvironmentObject private var music: MusicStore
@@ -185,6 +191,15 @@ struct IOSDynamicIsland: View {
             }
 
             Spacer(minLength: 0)
+
+            if music.hasItem || os.timerIsRunning {
+                Circle()
+                    .fill(Color(white: 0.35))
+                    .frame(width: 4, height: 4)
+                    .blendMode(.destinationOver)
+                    .padding(.trailing, 10)
+                    .opacity(0)
+            }
 
             Circle()
                 .fill(Color(red: 0.09, green: 0.09, blue: 0.10))

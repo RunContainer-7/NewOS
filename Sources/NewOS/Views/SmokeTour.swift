@@ -25,8 +25,8 @@ enum SmokeTour {
         case "home":
             os.unlock()
         case "lock":
-            // Show the iOS 27 compact clock while the phone stays locked.
-            os.smallLockClock = true
+            // Show the default Lock Screen clock while the phone stays locked.
+            os.smallLockClock = false
         case "xl":
             os.unlock()
         case "photos":

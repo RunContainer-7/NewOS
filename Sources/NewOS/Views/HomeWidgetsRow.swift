@@ -27,15 +27,20 @@ struct HomeWidgetsRow: View {
             os.open(.weather)
         } label: {
             ZStack(alignment: .topLeading) {
-                LinearGradient(colors: [Color(red: 0.22, green: 0.54, blue: 0.94),
-                                        Color(red: 0.06, green: 0.20, blue: 0.58)],
+                LinearGradient(colors: [Color(red: 0.30, green: 0.60, blue: 0.96),
+                                        Color(red: 0.12, green: 0.38, blue: 0.82),
+                                        Color(red: 0.05, green: 0.23, blue: 0.60)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
 
-                VStack(alignment: .leading, spacing: 3) {
+                RadialGradient(colors: [Color.white.opacity(0.20), Color.white.opacity(0.0)],
+                               center: UnitPoint(x: 0.78, y: 0.12),
+                               startRadius: 0, endRadius: 120)
+
+                VStack(alignment: .leading, spacing: 2) {
                     HStack {
                         Text(weather.snapshot?.place ?? "Weather")
                             .font(.system(size: 11.5, weight: .semibold))
-                            .foregroundColor(.white.opacity(0.88))
+                            .foregroundColor(.white.opacity(0.92))
                             .lineLimit(1)
                         Spacer(minLength: 2)
                         Image(systemName: weather.snapshot.map {
@@ -49,15 +54,21 @@ struct HomeWidgetsRow: View {
 
                     if let snapshot = weather.snapshot {
                         Text("\(Int(snapshot.temperature.rounded()))°")
-                            .font(.system(size: 36, weight: .light, design: .rounded))
+                            .font(.system(size: 38, weight: .light, design: .rounded))
                             .foregroundColor(.white)
                             .minimumScaleFactor(0.7)
                             .lineLimit(1)
 
                         Text(WeatherCode.text(snapshot.code))
                             .font(.system(size: 10.5, weight: .medium))
-                            .foregroundColor(.white.opacity(0.78))
+                            .foregroundColor(.white.opacity(0.82))
                             .lineLimit(1)
+
+                        Text("H:\(Int(snapshot.high.rounded()))°  L:\(Int(snapshot.low.rounded()))°")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(.white.opacity(0.86))
+                            .lineLimit(1)
+                            .padding(.top, 1)
                     } else {
                         Text("Tap for the forecast")
                             .font(.system(size: 13, weight: .semibold))
@@ -102,10 +113,10 @@ struct HomeWidgetsRow: View {
                     }
 
                     if calendar.events.isEmpty {
-                        Spacer()
-                        Text("No events today")
+                        Text("No Events Today")
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundColor(.white.opacity(0.5))
+                            .padding(.top, 4)
                         Spacer()
                     } else {
                         Spacer(minLength: 4)

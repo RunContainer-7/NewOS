@@ -141,10 +141,10 @@ struct HomeScreenView: View {
         Button {
             os.open(app)
         } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: 5) {
                 NewOSAppIcon(app: app, size: size)
                 Text(app.shortTitle)
-                    .font(.system(size: 11.5, weight: .regular))
+                    .font(.system(size: 11, weight: .regular))
                     .foregroundColor(.white)
                     .shadow(color: .black.opacity(0.42), radius: 1.5, y: 1)
                     .lineLimit(1)

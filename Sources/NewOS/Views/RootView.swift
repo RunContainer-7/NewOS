@@ -132,7 +132,7 @@ struct RootView: View {
     private var chrome: some View {
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
-                IOSStatusBar()
+                IOSStatusBar(showTime: !os.isLocked)
                     .padding(.top, 8)
                 Spacer(minLength: 0)
             }
