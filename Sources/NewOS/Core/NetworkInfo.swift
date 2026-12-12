@@ -13,6 +13,10 @@ final class NetworkInfo: ObservableObject {
     @Published private(set) var isCellular = false
     @Published private(set) var isOnline = true
 
+    /// True when the phone is on Wi-Fi, or when it is online without cellular
+    /// (for example on a simulator's Ethernet path).
+    var showsWiFi: Bool { isWiFi || (isOnline && !isCellular) }
+
     private let monitor = NWPathMonitor()
     private let queue = DispatchQueue(label: "com.example.NewOS.network")
 

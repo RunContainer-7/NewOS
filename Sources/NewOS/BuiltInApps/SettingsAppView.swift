@@ -208,7 +208,7 @@ struct SettingsAppView: View {
             rowButton(icon: "wifi",
                       tint: Color(red: 0.00, green: 0.48, blue: 1.00),
                       title: "Wi-Fi",
-                      value: network.isWiFi ? "On" : "Off") {
+                                             value: network.showsWiFi ? "On" : "Off") {
                 openSystemSettings()
             }
             divider
@@ -540,6 +540,11 @@ struct SettingsAppView: View {
         }
     }
 
+    /// Eight apps for the small Home Screen preview in Appearance.
+    private let appearancePreviewApps: [NewOSAppID] = [.phone, .messages, .mail,
+                                                       .facetime, .weather, .maps,
+                                                       .music, .settings]
+
     private func themeOption(title: String, dark: Bool) -> some View {
         let selected = os.isDarkMode == dark
 
@@ -552,31 +557,55 @@ struct SettingsAppView: View {
             VStack(spacing: 9) {
                 ZStack(alignment: .top) {
                     WallpaperThumbnail(style: os.wallpaperStyle)
-                        .frame(width: 116, height: 196)
-                        .overlay(
-                            LinearGradient(
-                                colors: [Color.black.opacity(dark ? 0.28 : 0.10), Color.clear],
-                                startPoint: .top,
-                                endPoint: .center
-                            )
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.6)
-                        )
+                    Rectangle()
+                        .fill(dark ? Color.black.opacity(0.46) : Color.white.opacity(0.52))
 
-                    VStack(spacing: 2) {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 7, weight: .semibold))
-                            .opacity(0.7)
-                        Text(TimeFormat.clock(Date()))
-                            .font(.system(size: 22, weight: .regular, design: .rounded))
+                    VStack(spacing: 0) {
+                        HStack(spacing: 3) {
+                            Text("9:41")
+                                .font(.system(size: 8, weight: .semibold))
+                            Spacer(minLength: 0)
+                            Image(systemName: "wifi")
+                                .font(.system(size: 6, weight: .semibold))
+                            Image(systemName: "battery.100")
+                                .font(.system(size: 7))
+                        }
+                        .foregroundColor(dark ? .white : .black.opacity(0.85))
+                        .padding(.horizontal, 9)
+                        .padding(.top, 8)
+
+                        LazyVGrid(columns: Array(repeating: GridItem(.fixed(17), spacing: 7),
+                                                 count: 4),
+                                  spacing: 7) {
+                            ForEach(appearancePreviewApps, id: \.self) { app in
+                                NewOSAppIcon(app: app, size: 17)
+                            }
+                        }
+                        .padding(.top, 16)
+
+                        Spacer(minLength: 0)
+
+                        HStack(spacing: 7) {
+                            ForEach(NewOSAppID.defaultDock, id: \.self) { app in
+                                NewOSAppIcon(app: app, size: 17)
+                            }
+                        }
+                        .padding(6)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(dark ? Color.white.opacity(0.14)
+                                           : Color.white.opacity(0.50))
+                        )
+                        .padding(.bottom, 9)
                     }
-                    .foregroundColor(.white)
-                    .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
-                    .padding(.top, 22)
                 }
+                .frame(width: 116, height: 196)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(Color.white.opacity(dark ? 0.16 : 0.55),
+                                      lineWidth: 0.6)
+                )
 
                 Text(title)
                     .font(.system(size: 15))

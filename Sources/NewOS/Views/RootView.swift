@@ -238,7 +238,7 @@ struct HomeIndicatorBar: View {
             Capsule()
                 .fill(Color.white.opacity(darkMode ? 0.92 : 0.75))
                 .frame(width: 134 + max(0, -lift) * 0.25, height: 5)
-                .shadow(color: Color.black.opacity(0.35), radius: 4, y: 1)
+                .shadow(color: Color.black.opacity(0.22), radius: 2, y: 0.5)
                 .offset(y: lift)
                 .gesture(
                     DragGesture(minimumDistance: 3)

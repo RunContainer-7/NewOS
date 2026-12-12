@@ -44,7 +44,7 @@ struct IOSStatusBar: View {
                 // iOS does not report the Wi-Fi power state. Show the glyph
                 // when the path uses Wi-Fi, or when it is online and not on
                 // cellular. That matches a phone on Wi-Fi or Ethernet.
-                if network.isWiFi || (network.isOnline && !network.isCellular) {
+                if network.showsWiFi {
                     Image(systemName: "wifi")
                         .font(.system(size: 15, weight: .semibold))
                 }
