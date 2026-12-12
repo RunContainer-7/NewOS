@@ -140,7 +140,7 @@ struct HomeScreenView: View {
     private func appGrid(_ apps: [NewOSAppID], compact: Bool) -> some View {
         LazyVGrid(
             columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4),
-            spacing: compact ? 12 : 18
+            spacing: compact ? 12 : 22
         ) {
             ForEach(apps) { app in
                 iconCell(app, size: compact ? 54 : iconSize)
@@ -193,7 +193,7 @@ struct HomeScreenView: View {
                 Button {
                     os.open(app)
                 } label: {
-                    NewOSAppIcon(app: app, size: 66)
+                    NewOSAppIcon(app: app, size: 70)
                 }
                 .buttonStyle(IconButtonStyle())
                 .frame(maxWidth: .infinity)
