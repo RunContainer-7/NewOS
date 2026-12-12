@@ -9,7 +9,7 @@ struct HomeScreenView: View {
 
     @State private var showSearch = false
     @State private var searchText = ""
-    @State private var page = 0
+    @State private var page = SmokeTour.initialHomePage
     @State private var drag: CGFloat = 0
 
     private let iconSize: CGFloat = 64
@@ -120,12 +120,9 @@ struct HomeScreenView: View {
     // MARK: - Page two
 
     private func pageTwo(compact: Bool) -> some View {
-        VStack(spacing: compact ? 12 : 16) {
-            ExtraLargeWeatherWidget(compact: compact)
-            appGrid(pageTwoApps, compact: compact)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 4)
+        // iOS 27 extra large widgets take a full Home Screen page on their own.
+        ExtraLargeWeatherWidget(compact: compact)
+            .padding(.horizontal, 4)
     }
 
     // MARK: - Grid
@@ -150,7 +147,7 @@ struct HomeScreenView: View {
                 Text(app.shortTitle)
                     .font(.system(size: 11.5, weight: .regular))
                     .foregroundColor(.white)
-                    .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
+                    .shadow(color: .black.opacity(0.42), radius: 1.5, y: 1)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
             }

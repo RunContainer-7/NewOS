@@ -20,17 +20,17 @@ struct WallpaperStyle: Identifiable, Equatable {
             id: 0,
             name: "Aurora Glass",
             colors: [
-                Color(red: 0.04, green: 0.07, blue: 0.19),
-                Color(red: 0.10, green: 0.09, blue: 0.34),
-                Color(red: 0.02, green: 0.16, blue: 0.24)
+                Color(red: 0.23, green: 0.07, blue: 0.24),
+                Color(red: 0.33, green: 0.11, blue: 0.42),
+                Color(red: 0.04, green: 0.05, blue: 0.16)
             ],
             glowColors: [
-                Color(red: 0.20, green: 0.46, blue: 1.00),
-                Color(red: 0.56, green: 0.28, blue: 0.98),
-                Color(red: 0.16, green: 0.88, blue: 0.78),
-                Color(red: 0.98, green: 0.36, blue: 0.72)
+                Color(red: 0.98, green: 0.34, blue: 0.62),
+                Color(red: 0.56, green: 0.28, blue: 1.00),
+                Color(red: 1.00, green: 0.42, blue: 0.30),
+                Color(red: 0.22, green: 0.38, blue: 0.92)
             ],
-            accent: Color(red: 0.42, green: 0.72, blue: 1.00)
+            accent: Color(red: 0.82, green: 0.58, blue: 1.00)
         ),
         WallpaperStyle(
             id: 1,
@@ -138,7 +138,7 @@ struct MeshWallpaperView: View {
         Circle()
             .fill(
                 RadialGradient(
-                    colors: [color.opacity(0.85), color.opacity(0.28), color.opacity(0.0)],
+                    colors: [color.opacity(0.72), color.opacity(0.24), color.opacity(0.0)],
                     center: .center,
                     startRadius: 0,
                     endRadius: diameter * 0.5

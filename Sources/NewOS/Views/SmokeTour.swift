@@ -3,8 +3,19 @@ import Foundation
 /// A guided walk through the main screens. It runs only when the app is
 /// launched with a smoke argument, so normal use never sees it.
 ///
-/// `--smoke-step home|photos|settings|cc|weather|ai` opens one screen at once.
+/// `--smoke-step home|photos|settings|cc|weather|ai|switcher` opens one screen
+/// at once. One screen per launch keeps the simulator screenshots in step,
+/// because a screenshot can take several seconds to capture.
 enum SmokeTour {
+    /// Lets a smoke launch open the XL widget page, the way a person would
+    /// swipe to page two. Normal launches start on page one.
+    static var initialHomePage: Int {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: "--smoke-step"),
+              arguments.index(after: flag) < arguments.endIndex else { return 0 }
+        return arguments[arguments.index(after: flag)] == "xl" ? 1 : 0
+    }
+
     static func startIfNeeded(_ os: NewOSState) {
         let arguments = ProcessInfo.processInfo.arguments
         guard let flag = arguments.firstIndex(of: "--smoke-step"),
@@ -12,6 +23,11 @@ enum SmokeTour {
 
         switch arguments[arguments.index(after: flag)] {
         case "home":
+            os.unlock()
+        case "lock":
+            // Show the iOS 27 compact clock while the phone stays locked.
+            os.smallLockClock = true
+        case "xl":
             os.unlock()
         case "photos":
             os.open(.photos)

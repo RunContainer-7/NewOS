@@ -75,31 +75,8 @@ struct HomeWidgetsRow: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.42), Color.white.opacity(0.04), Color.white.opacity(0.22)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
-                    .allowsHitTesting(false)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(
-                        LinearGradient(colors: [Color.white.opacity(0.14), Color.white.opacity(0.0)],
-                                       startPoint: .top,
-                                       endPoint: .center)
-                    )
-                    .allowsHitTesting(false)
-            )
+            .overlay(IOS27WidgetRim(radius: 22))
+            .overlay(WidgetTopSheen(radius: 22))
         }
         .buttonStyle(.plain)
     }
@@ -155,31 +132,8 @@ struct HomeWidgetsRow: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.8)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.34), Color.white.opacity(0.03), Color.white.opacity(0.16)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
-                    .allowsHitTesting(false)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(
-                        LinearGradient(colors: [Color.white.opacity(0.10), Color.white.opacity(0.0)],
-                                       startPoint: .top,
-                                       endPoint: .center)
-                    )
-                    .allowsHitTesting(false)
-            )
+            .overlay(IOS27WidgetRim(radius: 22))
+            .overlay(WidgetTopSheen(radius: 22))
         }
         .buttonStyle(.plain)
     }
@@ -187,103 +141,237 @@ struct HomeWidgetsRow: View {
 
 // MARK: - Extra large widget
 
-/// The extra large Home Screen widget that iOS 27 adds. It fills a full row
-/// and shows the live forecast from the phone's location.
+/// The extra large Home Screen widget that iOS 27 adds. It fills a full page
+/// with the live forecast, on a milky glass panel like Apple's weather widget.
 struct ExtraLargeWeatherWidget: View {
     @EnvironmentObject private var os: NewOSState
     @StateObject private var weather = WeatherStore()
 
     var compact: Bool = false
 
+    private let radius: CGFloat = 30
+
+    private static let weekdayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEE"
+        return formatter
+    }()
+
     var body: some View {
         Button {
             os.open(.weather)
         } label: {
             ZStack(alignment: .topLeading) {
-                LinearGradient(colors: [Color(red: 0.24, green: 0.56, blue: 0.98),
-                                        Color(red: 0.10, green: 0.26, blue: 0.70),
-                                        Color(red: 0.04, green: 0.14, blue: 0.42)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                // iOS 27 weather puts the forecast on light liquid glass so
+                // the wallpaper shows through, instead of a solid poster.
+                GlassBackground(dark: false)
 
-                Circle()
-                    .fill(Color(red: 1.0, green: 0.82, blue: 0.35).opacity(0.32))
-                    .frame(width: 150, height: 150)
-                    .blur(radius: 30)
-                    .offset(x: 210, y: -50)
+                LinearGradient(
+                    colors: [Color(red: 0.34, green: 0.50, blue: 0.74).opacity(0.38),
+                             Color(red: 0.12, green: 0.19, blue: 0.36).opacity(0.30)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
 
-                HStack(alignment: .top, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(weather.snapshot?.place ?? "Weather")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(.white)
+                VStack(alignment: .leading, spacing: compact ? 8 : 11) {
+                    header
 
-                        if let snapshot = weather.snapshot {
-                            Text("\(Int(snapshot.temperature.rounded()))°")
-                                .font(.system(size: 64, weight: .thin, design: .rounded))
-                                .foregroundColor(.white)
-                                .minimumScaleFactor(0.6)
-                                .lineLimit(1)
-                        } else {
-                            Text("Weather")
-                                .font(.system(size: 44, weight: .light, design: .rounded))
-                                .foregroundColor(.white)
-                                .lineLimit(1)
-                        }
-
-                        Text(weather.snapshot.map { WeatherCode.text($0.code) } ?? "Tap to open Weather")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.white.opacity(0.88))
-                            .lineLimit(1)
+                    if let snapshot = weather.snapshot {
+                        temperatureBlock(snapshot)
+                        rule
+                        statsBlock(snapshot)
+                        rule
+                        forecastBlock(snapshot)
+                    } else {
+                        emptyBlock
                     }
 
                     Spacer(minLength: 0)
-
-                    VStack(alignment: .trailing, spacing: 8) {
-                        Image(systemName: weather.snapshot.map {
-                            WeatherCode.symbol($0.code, isDay: $0.isDay)
-                        } ?? "cloud.sun.fill")
-                            .font(.system(size: 40, weight: .light))
-                            .foregroundColor(.white)
-
-                        if let snapshot = weather.snapshot {
-                            Text("H \(Int(snapshot.high.rounded()))°  L \(Int(snapshot.low.rounded()))°")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(.white.opacity(0.8))
-                            Text("Feels \(Int(snapshot.apparent.rounded()))°")
-                                .font(.system(size: 11))
-                                .foregroundColor(.white.opacity(0.65))
-                        } else {
-                            Text("Live location")
-                                .font(.system(size: 11))
-                                .foregroundColor(.white.opacity(0.65))
-                        }
-                    }
                 }
-                .padding(16)
+                .padding(compact ? 14 : 18)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: compact ? 136 : 168)
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.8)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .strokeBorder(Color.black.opacity(0.20), lineWidth: 1.8)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(
-                        LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0.0)],
-                                       startPoint: .top,
-                                       endPoint: .center)
-                    )
-                    .allowsHitTesting(false)
-            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(IOS27WidgetRim(radius: radius, strong: true))
+            .overlay(WidgetTopSheen(radius: radius, strength: 0.09))
         }
         .buttonStyle(.plain)
         .onAppear { weather.loadIfAuthorized() }
+    }
+
+    private var header: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "location.fill")
+                .font(.system(size: compact ? 9 : 10, weight: .bold))
+
+            Text(weather.snapshot?.place ?? "Weather")
+                .font(.system(size: compact ? 13 : 15, weight: .semibold))
+                .lineLimit(1)
+
+            Spacer(minLength: 6)
+
+            Image(systemName: weather.snapshot.map {
+                WeatherCode.symbol($0.code, isDay: $0.isDay)
+            } ?? "cloud.sun.fill")
+                .font(.system(size: compact ? 24 : 32, weight: .regular))
+        }
+        .foregroundColor(.white)
+        .shadow(color: .black.opacity(0.22), radius: 3, y: 1)
+    }
+
+    private func temperatureBlock(_ snapshot: WeatherSnapshot) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            Text("\(Int(snapshot.temperature.rounded()))°")
+                .font(.system(size: compact ? 46 : 62, weight: .regular, design: .rounded))
+                .minimumScaleFactor(0.7)
+                .lineLimit(1)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(WeatherCode.text(snapshot.code))
+                    .font(.system(size: compact ? 13 : 16, weight: .semibold))
+                Text("H:\(Int(snapshot.high.rounded()))°  L:\(Int(snapshot.low.rounded()))°")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .opacity(0.78)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .foregroundColor(.white)
+    }
+
+    private var rule: some View {
+        Rectangle()
+            .fill(Color.white.opacity(0.22))
+            .frame(height: 0.7)
+    }
+
+    private func statsBlock(_ snapshot: WeatherSnapshot) -> some View {
+        HStack(spacing: 0) {
+            stat(symbol: "thermometer",
+                 label: "Feels Like",
+                 value: "\(Int(snapshot.apparent.rounded()))°")
+            stat(symbol: "drop.fill",
+                 label: "Humidity",
+                 value: "\(snapshot.humidity)%")
+            stat(symbol: "wind",
+                 label: "Wind",
+                 value: "\(Int(snapshot.wind.rounded())) km/h")
+        }
+    }
+
+    private func stat(symbol: String, label: String, value: String) -> some View {
+        VStack(spacing: 3) {
+            HStack(spacing: 4) {
+                Image(systemName: symbol)
+                    .font(.system(size: 9, weight: .semibold))
+                Text(label)
+                    .font(.system(size: 9.5, weight: .medium))
+                    .lineLimit(1)
+            }
+            .opacity(0.72)
+
+            Text(value)
+                .font(.system(size: compact ? 12 : 14, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .foregroundColor(.white)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func forecastBlock(_ snapshot: WeatherSnapshot) -> some View {
+        let days = Array(snapshot.daily.prefix(compact ? 4 : 7))
+        return VStack(spacing: 0) {
+            ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
+                HStack(spacing: 6) {
+                    Text(Self.weekdayFormatter.string(from: day.date))
+                        .frame(width: 34, alignment: .leading)
+
+                    Image(systemName: WeatherCode.symbol(day.code, isDay: true))
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(width: 24)
+
+                    Spacer(minLength: 0)
+
+                    Text("\(Int(day.low.rounded()))°")
+                        .opacity(0.62)
+                        .frame(width: 30, alignment: .trailing)
+                    Text("\(Int(day.high.rounded()))°")
+                        .fontWeight(.semibold)
+                        .frame(width: 32, alignment: .trailing)
+                }
+                .font(.system(size: compact ? 11 : 12.5))
+                .foregroundColor(.white)
+                .frame(height: compact ? 22 : 27)
+
+                if index < days.count - 1 {
+                    Rectangle()
+                        .fill(Color.white.opacity(0.10))
+                        .frame(height: 0.6)
+                }
+            }
+        }
+    }
+
+    private var emptyBlock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Weather")
+                .font(.system(size: compact ? 30 : 38, weight: .semibold))
+            Text("Tap to open Weather and allow location access.")
+                .font(.system(size: 12.5, weight: .medium))
+                .opacity(0.75)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .foregroundColor(.white)
+        .padding(.top, 4)
+    }
+}
+
+// MARK: - Glass rim
+
+/// The iOS 27 widget edge: a darker outer rim and a brighter inner highlight
+/// at the top and bottom. This keeps the glass from looking like a sticker.
+struct IOS27WidgetRim: View {
+    let radius: CGFloat
+    var strong: Bool = false
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(Color.black.opacity(strong ? 0.30 : 0.24),
+                              lineWidth: strong ? 1.6 : 1.2)
+
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.34),
+                                 Color.white.opacity(0.03),
+                                 Color.white.opacity(0.16)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.9
+                )
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+struct WidgetTopSheen: View {
+    let radius: CGFloat
+    var strength: Double = 0.07
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [Color.white.opacity(strength), Color.white.opacity(0)],
+                    startPoint: .top,
+                    endPoint: .center
+                )
+            )
+            .allowsHitTesting(false)
     }
 }
 

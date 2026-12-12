@@ -64,7 +64,7 @@ jobs:
           xcrun simctl privacy "$DEVICE" grant location com.example.NewOS || true
           xcrun simctl location "$DEVICE" set 37.3349,-122.0090 || true
           INDEX=1
-          for STEP in home photos settings cc weather ai switcher; do
+          for STEP in home lock xl photos settings cc weather ai switcher; do
             xcrun simctl launch "$DEVICE" com.example.NewOS --smoke-step "$STEP"
             sleep 7
             xcrun simctl io "$DEVICE" screenshot --type=jpeg "/tmp/newos-$INDEX-$STEP.jpg"

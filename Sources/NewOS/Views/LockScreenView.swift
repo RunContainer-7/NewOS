@@ -25,14 +25,14 @@ struct LockScreenView: View {
             VStack(spacing: 0) {
                 Color.clear.frame(height: 64)
 
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(Color.white.opacity(0.72))
-
                 if os.smallLockClock {
                     compactClock
-                        .padding(.top, 4)
+                        .padding(.top, 2)
                 } else {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(Color.white.opacity(0.72))
+
                     Text(dateText)
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundColor(Color.white.opacity(0.92))
@@ -115,28 +115,23 @@ struct LockScreenView: View {
     // MARK: - Compact clock (iOS 27)
 
     /// iOS 27 can move the time next to the date, under the Dynamic Island.
+    /// The real one is one plain line of text, with no pill or lock glyph.
     private var compactClock: some View {
-        HStack(spacing: 9) {
-            Text(dateText)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(Color.white.opacity(0.92))
-
-            Circle()
-                .fill(Color.white.opacity(0.45))
-                .frame(width: 3, height: 3)
-
+        HStack(spacing: 10) {
             Text(timeText)
-                .font(.system(size: 22, weight: .semibold).monospacedDigit())
-                .foregroundColor(.white)
+                .font(.system(size: 17, weight: .semibold).monospacedDigit())
+
+            Text(compactDateText)
+                .font(.system(size: 17, weight: .regular))
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
-        .background(
-            Capsule()
-                .fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .dark)
-                .opacity(0.55)
-        )
+        .foregroundColor(Color.white.opacity(0.96))
+        .shadow(color: Color.black.opacity(0.32), radius: 6, y: 2)
+    }
+
+    private var compactDateText: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEE d MMM"
+        return formatter.string(from: clock.now)
     }
 
     // MARK: - Widgets
