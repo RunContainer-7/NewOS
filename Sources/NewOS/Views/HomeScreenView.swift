@@ -108,7 +108,7 @@ struct HomeScreenView: View {
         // A medium widget plus five rows of icons, like iPhone 16 Pro.
         // Short screens keep three rows so nothing clips.
         let apps = compact ? Array(pageOneApps.prefix(12)) : pageOneApps
-        return VStack(spacing: compact ? 12 : 18) {
+        return VStack(spacing: compact ? 10 : 12) {
             HomeWidgetsRow(compact: compact)
             appGrid(apps, compact: compact)
             Spacer(minLength: 0)
@@ -129,7 +129,7 @@ struct HomeScreenView: View {
     private func appGrid(_ apps: [NewOSAppID], compact: Bool) -> some View {
         LazyVGrid(
             columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4),
-            spacing: compact ? 10 : 16
+            spacing: 10
         ) {
             ForEach(apps) { app in
                 iconCell(app, size: compact ? 54 : iconSize)

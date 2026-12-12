@@ -171,6 +171,14 @@ private struct SwitcherHomePreview: View {
 
                         Spacer(minLength: 0)
 
+                        HStack(spacing: 6) {
+                            ForEach(0..<3, id: \.self) { index in
+                                Circle()
+                                    .fill(Color.white.opacity(index == 0 ? 0.9 : 0.35))
+                                    .frame(width: 6, height: 6)
+                            }
+                        }
+
                         HStack(spacing: 24) {
                             ForEach(NewOSAppID.defaultDock) { app in
                                 NewOSAppIcon(app: app, size: 60)
@@ -191,15 +199,6 @@ private struct SwitcherHomePreview: View {
                         .padding(.horizontal, 14)
                         .frame(height: 34)
                         .background(Capsule().fill(Color.white.opacity(0.18)))
-
-                        HStack(spacing: 6) {
-                            ForEach(0..<3, id: \.self) { index in
-                                Circle()
-                                    .fill(Color.white.opacity(index == 0 ? 0.9 : 0.35))
-                                    .frame(width: 6, height: 6)
-                            }
-                        }
-                        .padding(.top, 2)
                     }
                     .padding(.horizontal, 24)
                     .padding(.top, 8)
@@ -287,18 +286,18 @@ private struct SwitcherHomePreview: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(weekday)
                 .font(.system(size: 10, weight: .bold))
-                .foregroundColor(Color(red: 0.94, green: 0.26, blue: 0.24))
+                .foregroundColor(Color(red: 0.98, green: 0.30, blue: 0.26))
             Text(dayNumber)
                 .font(.system(size: 42, weight: .light))
-                .foregroundColor(.black)
+                .foregroundColor(.white)
             Spacer(minLength: 0)
             Text("No Events Today")
                 .font(.system(size: 9, weight: .medium))
-                .foregroundColor(.black.opacity(0.45))
+                .foregroundColor(.white.opacity(0.40))
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color.white)
+        .background(Color(white: 0.13))
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
