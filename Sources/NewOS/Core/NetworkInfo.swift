@@ -10,6 +10,7 @@ final class NetworkInfo: ObservableObject {
     static let shared = NetworkInfo()
 
     @Published private(set) var isWiFi = false
+    @Published private(set) var isCellular = false
     @Published private(set) var isOnline = true
 
     private let monitor = NWPathMonitor()
@@ -18,10 +19,12 @@ final class NetworkInfo: ObservableObject {
     private init() {
         monitor.pathUpdateHandler = { [weak self] path in
             let wifi = path.usesInterfaceType(.wifi)
+            let cellular = path.usesInterfaceType(.cellular)
             let online = path.status == .satisfied
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 if self.isWiFi != wifi { self.isWiFi = wifi }
+                if self.isCellular != cellular { self.isCellular = cellular }
                 if self.isOnline != online { self.isOnline = online }
             }
         }

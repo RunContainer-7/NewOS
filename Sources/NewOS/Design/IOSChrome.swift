@@ -15,6 +15,15 @@ struct IOSStatusBar: View {
         TimeFormat.clock(clock.now)
     }
 
+    /// The simulator reports 0% battery, which draws an empty icon. Keep the
+    /// icon readable there. A real phone always uses its own reading.
+    private var batteryIconLevel: Double {
+        #if targetEnvironment(simulator)
+        if !os.hasBatteryReading || os.batteryLevel < 0.06 { return 0.72 }
+        #endif
+        return os.hasBatteryReading ? os.batteryLevel : 0
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             if showTime {
@@ -32,13 +41,14 @@ struct IOSStatusBar: View {
                     Text(CellularInfo.technology)
                         .font(.system(size: 12, weight: .semibold))
                 }
-                // iOS does not report the Wi-Fi power state, so show the
-                // glyph only when the real network path uses Wi-Fi.
-                if network.isWiFi {
+                // iOS does not report the Wi-Fi power state. Show the glyph
+                // when the path uses Wi-Fi, or when it is online and not on
+                // cellular. That matches a phone on Wi-Fi or Ethernet.
+                if network.isWiFi || (network.isOnline && !network.isCellular) {
                     Image(systemName: "wifi")
                         .font(.system(size: 15, weight: .semibold))
                 }
-                BatteryGlyph(level: os.hasBatteryReading ? os.batteryLevel : 0,
+                BatteryGlyph(level: batteryIconLevel,
                              charging: DeviceInfo.isCharging,
                              tint: tint)
             }

@@ -15,7 +15,7 @@ struct SettingsAppView: View {
     @EnvironmentObject private var os: NewOSState
     @ObservedObject private var network = NetworkInfo.shared
 
-    @State private var page: SettingsPage = .root
+    @State private var page: SettingsPage = SettingsPage.smokeInitialPage
     @State private var search = ""
     @State private var showResetAlert = false
     @State private var automatic = false
@@ -232,8 +232,8 @@ struct SettingsAppView: View {
             divider
             rowButton(icon: "battery.100",
                       tint: Color(red: 0.20, green: 0.78, blue: 0.35),
-                      title: "Battery",
-                      value: DeviceInfo.batteryText) {
+                                                title: "Battery",
+                          value: DeviceInfo.batteryText == "—" ? nil : DeviceInfo.batteryText) {
                 openSystemSettings()
             }
         }
@@ -1253,6 +1253,18 @@ private enum SettingsPage: Hashable {
         case .sounds: return "Sounds & Haptics"
         case .siri: return "Apple Intelligence & Siri"
         case .lockScreen: return "Lock Screen"
+        }
+    }
+
+    /// Lets a smoke launch open one page for a screenshot.
+    static var smokeInitialPage: SettingsPage {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: "--smoke-step"),
+              arguments.index(after: flag) < arguments.endIndex else { return .root }
+        switch arguments[arguments.index(after: flag)] {
+        case "appearance": return .appearance
+        case "liquid": return .liquidGlass
+        default: return .root
         }
     }
 }

@@ -24,7 +24,7 @@ struct HomeScreenView: View {
     var body: some View {
         GeometryReader { geo in
             let compact = geo.size.height < 740
-            let iconSize: CGFloat = compact ? 54 : 70
+            let iconSize: CGFloat = compact ? 54 : 72
             let rowGap: CGFloat = compact ? 10 : 20
             let pagerHeight = max(300, geo.size.height - 64)
 
@@ -42,8 +42,8 @@ struct HomeScreenView: View {
                 }
 
                 if page == 0 {
-                    bottomChrome(iconSize: compact ? 56 : 70)
-                        .padding(.bottom, 22)
+                    bottomChrome(iconSize: compact ? 56 : 72)
+                        .padding(.bottom, 16)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -121,7 +121,7 @@ struct HomeScreenView: View {
                           rowGap: CGFloat,
                           compact: Bool) -> some View {
         VStack(spacing: 0) {
-            Color.clear.frame(height: compact ? 16 : 44)
+            Color.clear.frame(height: compact ? 32 : 72)
 
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4),
@@ -204,7 +204,7 @@ struct HomeScreenView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(category.title)
                 .font(.system(size: 12.5, weight: .semibold))
-                .foregroundColor(.white.opacity(0.66))
+                .foregroundColor(.white.opacity(0.88))
                 .lineLimit(1)
 
             LazyVGrid(
@@ -222,12 +222,16 @@ struct HomeScreenView: View {
                 }
             }
         }
+        .frame(height: 150, alignment: .top)
         .padding(11)
         .background(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .dark)
-                .opacity(0.80)
+            ZStack {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .environment(\.colorScheme, .dark)
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(Color.black.opacity(0.22))
+            }
         )
         .overlay(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
@@ -251,7 +255,7 @@ struct HomeScreenView: View {
     }
 
     private func dock(iconSize: CGFloat) -> some View {
-        let height = iconSize + 24
+        let height = iconSize + 16
         return HStack(spacing: 0) {
             ForEach(os.dockApps) { app in
                 Button {

@@ -31,7 +31,7 @@ enum SmokeTour {
             os.unlock()
         case "photos":
             os.open(.photos)
-        case "settings":
+        case "settings", "appearance", "liquid":
             os.open(.settings)
         case "cc":
             os.unlock()
