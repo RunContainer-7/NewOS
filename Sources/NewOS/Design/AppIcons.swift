@@ -22,9 +22,9 @@ struct NewOSAppIcon: View {
                 .fill(
                     LinearGradient(
                         stops: [
-                            .init(color: Color.white.opacity(0.60), location: 0.00),
-                            .init(color: Color.white.opacity(0.40), location: 0.55),
-                            .init(color: Color.white.opacity(0.24), location: 1.00)
+                            .init(color: Color.white.opacity(0.50), location: 0.00),
+                            .init(color: Color.white.opacity(0.32), location: 0.55),
+                            .init(color: Color.white.opacity(0.18), location: 1.00)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
